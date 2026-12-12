@@ -186,6 +186,8 @@ CLI on the host always uses `SERVER_URL=http://localhost:8001` (default in `.env
 
 Pick **one** path. MongoDB must be reachable before the server health check passes (Docker waits for the server; the dashboard waits on the server).
 
+> **First Docker start:** Docker downloads the base images and builds the dependency layers. This can take several minutes, or longer on a slow connection. Allow at least **3 GB of free Docker disk space** for the images and build layers; more is useful if Docker already has other images or caches.
+
 ### Path A — Docker + zero cloud (recommended offline)
 
 No Atlas account. MongoDB Atlas Local runs in Docker; indexes are auto-created on boot (~3 –60 s first time).
@@ -198,9 +200,11 @@ cp .env.example .env
 
 No `.env` values need to be edited for this path.
 
-Before starting the stack, install the CLI from the project root:
+Before starting the stack, create and activate a Python virtual environment, then install the CLI from the project root:
 
 ```bash
+uv venv
+source .venv/bin/activate
 uv pip install -e .
 ```
 
