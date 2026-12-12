@@ -218,7 +218,7 @@ def _parse_checkpoint_row(row: object) -> tuple[int, int, int]:
     Returns ``(-1, -1, -1)`` for a missing or unexpected shape so the caller
     treats it as non-success rather than crashing shutdown.
     """
-    if not isinstance(row, (tuple, list)) or len(row) < 3:
+    if not isinstance(row, tuple | list) or len(row) < 3:
         return (-1, -1, -1)
     try:
         return (int(row[0]), int(row[1]), int(row[2]))

@@ -41,6 +41,26 @@
           "cve": "CVE-2026-81726",
           "reason": "mitigated",
           "description": "nltk pathsec model-artifact path traversal (GHSA-8mgp-746c-j5xp / PYSEC-2026-3740). OSV Fixed=3.10.3 and affected versions end at 3.10.2; we lock nltk>=3.10.3. Compensating: only sent_tokenize + punkt are used. Unblocked by: scanner range correction or nltk >3.10.3 clarifying the fixed bound."
+        },
+        {
+          "cve": "CVE-2026-111182",
+          "reason": "mitigated",
+          "description": "PYSEC-2026-4403 / GHSA-8w9h-qcf8-jg86: orjson key-hash collision can misassign JSON fields. No fixed release listed as of 2026-12-12. The app uses langchain_text_splitters; its lock also includes langgraph-sdk, whose SSE/error modules import orjson. App source has no direct LangGraph SDK or orjson call sites, but the vulnerable code is installed and risk remains. Owner-approved temporary exception in DECISIONS #321; remove after upstream fix and lock update."
+        },
+        {
+          "cve": "CVE-2026-111186",
+          "reason": "mitigated",
+          "description": "PYSEC-2026-4404 / GHSA-gxwc-9pfr-x84p: orjson.dumps list/tuple serialization can overflow its output buffer. No fixed release listed as of 2026-12-12. langgraph-sdk's installed SSE/error modules import orjson; app source has no direct SDK call sites, but the vulnerable code is installed and risk remains. Owner-approved temporary exception in DECISIONS #321; remove after upstream fix and lock update."
+        },
+        {
+          "cve": "CVE-2026-111189",
+          "reason": "mitigated",
+          "description": "PYSEC-2026-4405 / GHSA-xx49-6mph-j9xm: orjson.loads on a released memoryview can read freed memory. No fixed release listed as of 2026-12-12. langgraph-sdk's installed SSE/error modules import orjson; app source has no direct SDK call sites, but the vulnerable code is installed and risk remains. Owner-approved temporary exception in DECISIONS #321; remove after upstream fix and lock update."
+        },
+        {
+          "cve": "CVE-2026-120506",
+          "reason": "mitigated",
+          "description": "PYSEC-2026-4406 / GHSA-x24x-6cph-g679: nested-array orjson.dumps can overrun the output buffer. No fixed release listed as of 2026-12-12. langgraph-sdk's installed SSE/error modules import orjson; app source has no direct SDK call sites, but the vulnerable code is installed and risk remains. Owner-approved temporary exception in DECISIONS #321; remove after upstream fix and lock update."
         }
       ],
       "libraries": [
@@ -50,7 +70,7 @@
             "name": "langsmith"
           },
           "version": "0.8.0",
-          "description": "GHSA-f4xh-w4cj-qxq8 (TracingMiddleware arbitrary file read). Fix langsmith>=0.8.18 requires websockets>=15; sie-sdk pins websockets>=14,<15 — uv lock unsatisfiable while sie-sdk is a direct dep. Compensating: TracingMiddleware is not mounted; langsmith is transitive via langchain text splitters only. Unblocked by: sie-sdk raising websockets to >=15 (or dropping the pin)."
+          "description": "GHSA-f4xh-w4cj-qxq8 (TracingMiddleware arbitrary file read). Fix langsmith>=0.8.18 requires websockets>=15; sie-sdk pins websockets>=14,<15 — uv lock unsatisfiable while sie-sdk is a direct dep. Compensating: TracingMiddleware is not mounted and app source has no LangSmith client call sites; langsmith is installed through LangChain dependencies. Unblocked by: sie-sdk raising websockets to >=15 (or dropping the pin)."
         }
       ],
       "advices": []
