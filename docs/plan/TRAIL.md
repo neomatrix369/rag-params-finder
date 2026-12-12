@@ -225,6 +225,7 @@ Each PCTO / migration slice lives in its own file below. Specs live under `docs/
 | sentence-transformers v4+ (+ transformers ≥5.10) | ST 3.x requires `transformers<5`; CrossEncoder API/mypy (#40 closed); clears CVE-2026-4372/5241/1839/9856 | Dedicated ML stack slice — until then: `.trivyignore` / `.meterian` / `pip-audit.sh` |
 | langsmith ≥0.8.18 (GHSA-f4xh-w4cj-qxq8) | sie-sdk pins `websockets>=14,<15`; fix needs `websockets≥15` | sie-sdk pin lift — until then: `.trivyignore` / `.meterian` / `pip-audit.sh` |
 | aim ≥4.x (CVE-2025-51464 / CVE-2025-5321) | PyPI aim 4.0.0–4.0.3 yanked; latest stable 3.29.1 | Non-yanked aim 4.x stable + AimLogger/aim-ui smoke — until then: `.meterian` + Aim UI opt-in only |
+| orjson advisories (PYSEC-2026-4403/4404/4405/4406) | No fixed release listed as of 2026-12-12; transitive via langsmith/langgraph-sdk; app code has no direct orjson/LangGraph use | Dependency security follow-up: update `uv.lock` and remove aligned SCA exceptions when upstream publishes a fix (owner approved temporary exception in DECISIONS #321) |
 | Mongo adapter removal | Dual-backend kept through Slice 38 | Post-cutover cleanup (Won't this cycle) |
 
 ## Supporting Artifacts

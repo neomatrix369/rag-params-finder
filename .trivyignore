@@ -70,3 +70,17 @@ CVE-2025-32434
 CVE-2026-97687
 CVE-2026-97688
 CVE-2026-97689
+
+# PYSEC-2026-4403/4404/4405/4406 (orjson 3.13.0 — fixes not yet published)
+#   Package    : orjson (transitive via langsmith and langgraph-sdk)
+#   Fix        : No fixed release listed in pip-audit metadata (checked 2026-12-12).
+#   Why blocked: The advisories affect orjson 3.13.0, the newest available release. App code
+#                uses langchain_text_splitters but does not import orjson or LangGraph directly.
+#   Compensating control: No application or installed langsmith/langgraph Python source imports
+#                         orjson; this limits exposure but does not remove the transitive package.
+#   Unblocked by: an upstream fixed orjson release; update uv.lock and remove these suppressions
+#                 from .trivyignore, .meterian, and scripts/ci/pip-audit.sh (DECISIONS #321).
+CVE-2026-111182
+CVE-2026-111186
+CVE-2026-111189
+CVE-2026-120506

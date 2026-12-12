@@ -41,6 +41,26 @@
           "cve": "CVE-2026-81726",
           "reason": "mitigated",
           "description": "nltk pathsec model-artifact path traversal (GHSA-8mgp-746c-j5xp / PYSEC-2026-3740). OSV Fixed=3.10.3 and affected versions end at 3.10.2; we lock nltk>=3.10.3. Compensating: only sent_tokenize + punkt are used. Unblocked by: scanner range correction or nltk >3.10.3 clarifying the fixed bound."
+        },
+        {
+          "cve": "CVE-2026-111182",
+          "reason": "mitigated",
+          "description": "PYSEC-2026-4403 / GHSA-8w9h-qcf8-jg86: orjson key-hash collision can misassign JSON fields. No fixed release listed as of 2026-12-12; orjson is transitive via langsmith/langgraph-sdk. App code uses langchain_text_splitters only and does not import orjson or LangGraph directly. Owner-approved temporary exception in DECISIONS #321; remove after upstream fix and lock update."
+        },
+        {
+          "cve": "CVE-2026-111186",
+          "reason": "mitigated",
+          "description": "PYSEC-2026-4404 / GHSA-gxwc-9pfr-x84p: orjson.dumps list/tuple serialization can overflow its output buffer. No fixed release listed as of 2026-12-12; no direct application call to orjson was found. Owner-approved temporary exception in DECISIONS #321; remove after upstream fix and lock update."
+        },
+        {
+          "cve": "CVE-2026-111189",
+          "reason": "mitigated",
+          "description": "PYSEC-2026-4405 / GHSA-xx49-6mph-j9xm: orjson.loads on a released memoryview can read freed memory. No fixed release listed as of 2026-12-12; no direct application call to orjson was found. Owner-approved temporary exception in DECISIONS #321; remove after upstream fix and lock update."
+        },
+        {
+          "cve": "CVE-2026-120506",
+          "reason": "mitigated",
+          "description": "PYSEC-2026-4406 / GHSA-x24x-6cph-g679: nested-array orjson.dumps can overrun the output buffer. No fixed release listed as of 2026-12-12; no direct application call to orjson was found. Owner-approved temporary exception in DECISIONS #321; remove after upstream fix and lock update."
         }
       ],
       "libraries": [
