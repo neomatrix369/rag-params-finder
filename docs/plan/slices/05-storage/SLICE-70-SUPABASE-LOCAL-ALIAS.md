@@ -2,7 +2,7 @@
 
 **Theme**: 05-storage | **Priority**: Should (operator experience and backend isolation) | **Estimate**: ~2–3 h
 **Depends on**: Slice 37 stack-mode resolver; Slice 33 local pgvector service
-**Status**: 🔀 ON BRANCH — alias and MongoDB-setting isolation implemented; focused tests complete; repo dependency audit has existing findings
+**Status**: 🔀 ON BRANCH — implementation is on `main`; closeout evidence is `PENDING_VERIFICATION` because dependency and security audits still report unresolved findings. See [`slice-70.json`](../../gate-evidence/slice-70.json).
 
 ## Goal
 
@@ -42,27 +42,37 @@ where run state uses a different backend.
 
 ## Acceptance criteria
 
-- [ ] `--supabase-local` resolves to the same mode tuple and Compose service/profile as
+- [x] `--supabase-local` resolves to the same mode tuple and Compose service/profile as
       `--postgres-local`.
-- [ ] It exports the same server and CLI configuration as `--postgres-local`.
-- [ ] It is treated as an explicit stack selector, so `.env` cannot override it.
-- [ ] Combining it with a conflicting mode selector fails with the existing conflict error.
-- [ ] `--help` and operator docs explain that it is an alias for local pgvector/Postgres,
+- [x] It exports the same server and CLI configuration as `--postgres-local`.
+- [x] It is treated as an explicit stack selector, so `.env` cannot override it.
+- [x] Combining it with a conflicting mode selector fails with the existing conflict error.
+- [x] `--help` and operator docs explain that it is an alias for local pgvector/Postgres,
       not a local Supabase stack.
-- [ ] When `VECTOR_STORE_BACKEND` resolves to a non-MongoDB backend, an unset or blank
+- [x] When `VECTOR_STORE_BACKEND` resolves to a non-MongoDB backend, an unset or blank
       `MONGODB_STORAGE_LIMIT_MB`
       does not make settings validation or server startup fail.
-- [ ] When `VECTOR_STORE_BACKEND` resolves to a non-MongoDB backend, an irrelevant malformed
+- [x] When `VECTOR_STORE_BACKEND` resolves to a non-MongoDB backend, an irrelevant malformed
       MongoDB limit does not block startup; active-backend configuration is still validated
       normally.
-- [ ] When MongoDB is the vector store, valid `MONGODB_STORAGE_LIMIT_MB` retains its current
+- [x] When MongoDB is the vector store, valid `MONGODB_STORAGE_LIMIT_MB` retains its current
       behavior and malformed numeric values still produce a clear validation error, including
       when run state uses another backend.
-- [ ] Regression coverage proves parity with `--postgres-local` and conflict behavior.
-- [ ] Regression coverage proves backend-specific validation behavior, including Postgres
+- [x] Regression coverage proves parity with `--postgres-local` and conflict behavior.
+- [x] Regression coverage proves backend-specific validation behavior, including Postgres
       settings construction without a MongoDB limit and MongoDB vector-store behavior with
       either MongoDB or split-store run state.
 - [ ] Shell lint and the repository's prescribed quality gates pass.
+
+### Closing Gates
+
+- Focused Slice 70 tests and the full backend/frontend test suites pass; see
+  [`slice-70.json`](../../gate-evidence/slice-70.json) for exact counts and coverage.
+- The repo-wide quality and security commands remain blocking until the recorded
+  Python dependency findings and HIGH/CRITICAL Trivy findings are resolved or handled
+  through the project's human-owned security decision process.
+- Keep the slice at `PENDING_VERIFICATION`; do not mark it `PASSED` while those
+  findings remain open.
 
 ## Likely owners to extend
 
