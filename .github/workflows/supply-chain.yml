@@ -51,7 +51,7 @@ jobs:
       - name: Prepare Meterian report directory
         run: mkdir -p meterian-reports
       - name: Meterian Scanner
-        uses: MeterianHQ/meterian-github-action@v1.0.18
+        uses: MeterianHQ/meterian-github-action@v1.0.19
         with:
           oss: true
           cli_args: >-
