@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from threading import Lock
 from typing import Any, cast
 
 from server.core.guards.search_index_plan import SearchIndexAssessment, SearchIndexMismatchError
@@ -22,6 +23,7 @@ from server.db.redis.client import (
 )
 from server.db.redis.preflight import (
     RedisPreflightError,
+    check_capacity_for_run,
     run_all_preflight,
 )
 from server.db.redis.redis_catalog import RedisCatalog
@@ -40,6 +42,7 @@ from server.models.results import SearchResult
 from server.settings import settings
 
 _PROVIDER = "redis"
+_RUN_CAPACITY_GUARD_LOCK = Lock()
 
 
 class RedisRetrieverBackend:
@@ -129,6 +132,29 @@ class RedisVectorStore:
                             i // batch_size,
                             result,
                         )
+
+    def insert_chunks_with_capacity_check(
+        self,
+        docs: list[dict],
+        *,
+        dims: int,
+        run_id: str,
+    ) -> None:
+        """Check actual Redis headroom immediately before storing one run.
+
+        The lock prevents concurrent local sweep workers from both observing
+        the same headroom and then exceeding it with simultaneous writes.
+        """
+        if not docs:
+            return
+        with _RUN_CAPACITY_GUARD_LOCK:
+            check_capacity_for_run(
+                self.client(),
+                actual_chunks=len(docs),
+                dims=dims,
+                run_id=run_id,
+            )
+            self.insert_chunks(docs)
 
     def delete_chunks_for_experiment(self, experiment_id: str) -> int:
         """Delete all keys tagged with ``experiment_id``. Returns deleted count."""

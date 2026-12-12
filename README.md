@@ -76,7 +76,7 @@ One YAML. N experiments. Evidence-based decision. Ship the right config first.
 | Persona | Start here | What you will do |
 |---------|------------|------------------|
 | **New user — cloud accounts** | [MongoDB Setup](docs/user-guide/mongodb-setup.md) | Atlas + optional Voyage, then [QUICKSTART](QUICKSTART.md) |
-| **New user — Postgres (local or Supabase-hosted)** | [Postgres Setup](docs/user-guide/postgres-setup.md) | `./start-services.sh --postgres-local` + `configs/supabase/example-unified-retrievers.yaml` |
+| **New user — Postgres (local or Supabase-hosted)** | [Postgres Setup](docs/user-guide/postgres-setup.md) | `./start-services.sh --postgres-local` (or alias `--supabase-local`) + `configs/supabase/example-unified-retrievers.yaml` |
 | **New user — Elasticsearch (vector-only)** | [Elasticsearch Setup](docs/user-guide/elasticsearch-setup.md) | `./start-services.sh --elasticsearch-local` + `configs/elasticsearch/example-local.yaml` |
 | **New user — Redis (vector-only)** | [Redis Setup](docs/user-guide/redis-setup.md) | `./start-services.sh --redis-local` + `configs/redis/example-local.yaml` |
 | **New user — DoubleWord (batch embeddings)** | [DoubleWord Setup](docs/user-guide/doubleword-setup.md) | `DOUBLEWORD_API_KEY` in `.env` + `configs/mongodb/example-doubleword.yaml` (async batch API) |

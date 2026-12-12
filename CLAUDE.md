@@ -53,6 +53,7 @@ npm run build
 ./start-services.sh                    # server + dashboard (Atlas cloud in .env)
 ./start-services.sh --mongodb-local    # server + dashboard + MongoDB Atlas Local (no cloud account)
 ./start-services.sh --postgres-local   # server + dashboard + local pgvector (STORAGE_BACKEND=postgres)
+./start-services.sh --supabase-local  # alias for --postgres-local; still local pgvector, not a local Supabase stack
 ./start-services.sh --postgres-cloud   # hosted Supabase (POSTGRES_CLOUD_URL; no MONGODB_ATLAS_CLOUD_URI)
 ./start-services.sh --elasticsearch-local  # local Elasticsearch; run state defaults to sqlite (ADR-008) unless STORAGE_BACKEND=mongodb or postgres
 ./start-services.sh --redis-local          # local Redis 8; run state defaults to sqlite (ADR-008) unless STORAGE_BACKEND=mongodb or postgres

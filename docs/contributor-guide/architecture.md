@@ -241,6 +241,13 @@ See per-backend setup guides for detail: [mongodb-setup.md](../user-guide/mongod
 [elasticsearch-setup.md](../user-guide/elasticsearch-setup.md),
 [redis-setup.md](../user-guide/redis-setup.md).
 
+The Redis adapter performs a submit-time capacity estimate and a second actual
+chunk-count check immediately before each run is written. The estimate is
+calibrated from one observed workload and is not a universal memory guarantee;
+see [Redis sizing](../user-guide/redis-setup.md#sizing). The launcher flag
+`--supabase-local` is an alias for `--postgres-local` and keeps the same local
+Postgres service and `postgres-local` storage identity.
+
 </details>
 
 ---

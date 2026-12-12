@@ -1,7 +1,7 @@
 #!/bin/bash
 # Start rag-params-finder server + dashboard via Docker Compose (prod stack)
 # Usage:
-#   ./start-services.sh [--mongodb-local|--mongodb-cloud|--postgres-local|--postgres-cloud]
+#   ./start-services.sh [--mongodb-local|--mongodb-cloud|--postgres-local|--supabase-local|--postgres-cloud]
 #   ./start-services.sh mongodb|postgres start|stop|reset|status
 #   Env: RAG_MONGODB_LOCAL=1, RAG_POSTGRES_CLOUD=1, RAG_FORCE_BUILD=1, RAG_DEV_STACK=1, NONINTERACTIVE=1
 set -e
@@ -39,6 +39,7 @@ Stack options (pick one):
   --mongodb-local              Atlas Local container (no cloud account)
   --mongodb-cloud              Atlas cloud — requires MONGODB_ATLAS_CLOUD_URI
   --postgres-local             Local pgvector — STORAGE_BACKEND=postgres
+  --supabase-local             Alias for --postgres-local (local pgvector/Postgres; no Supabase stack)
   --postgres-cloud             Hosted Supabase — requires POSTGRES_CLOUD_URL; no MONGODB_ATLAS_CLOUD_URI
   --elasticsearch-local        Local Elasticsearch 9.5 + run-state store (default mongodb-local)
   --elasticsearch-cloud        Bring-your-own Elasticsearch — requires ELASTICSEARCH_CLOUD_URL
@@ -76,7 +77,7 @@ Environment:
 Modes (storage_mode = engine × location):
   mongodb-cloud (default bare start): requires MONGODB_ATLAS_CLOUD_URI in .env
   mongodb-local:  Atlas Local container; CLI export MONGODB_ATLAS_LOCAL_URI=$RAG_LOCAL_MONGODB_URI_HOST
-  postgres-local: pgvector container; CLI export STORAGE_BACKEND=postgres POSTGRES_LOCAL_URL=$RAG_LOCAL_DATABASE_URL_HOST
+  postgres-local / --supabase-local: pgvector container; CLI export STORAGE_BACKEND=postgres POSTGRES_LOCAL_URL=$RAG_LOCAL_DATABASE_URL_HOST
   postgres-cloud: hosted Supabase; requires POSTGRES_CLOUD_URL; must not require MONGODB_ATLAS_CLOUD_URI
   elasticsearch-local: Elasticsearch on 127.0.0.1:9200 plus the paired run-state store
   elasticsearch-cloud: ELASTICSEARCH_CLOUD_URL from .env; run state from STORAGE_BACKEND
@@ -240,23 +241,11 @@ parse_args() {
   if ! resolve_stack_mode "$@"; then
     exit 1
   fi
-  # resolve_stack_mode leaves STACK_STORAGE_MODE set; treat any explicit
-  # flag/env selector as CLI-owned so .env STORAGE_BACKEND cannot override it.
-  if [[ "${RAG_MONGODB_LOCAL:-}${RAG_MONGODB_CLOUD:-}${RAG_POSTGRES_LOCAL:-}${RAG_POSTGRES_CLOUD:-}${RAG_ELASTICSEARCH_LOCAL:-}${RAG_ELASTICSEARCH_CLOUD:-}${RAG_REDIS_LOCAL:-}${RAG_REDIS_CLOUD:-}${RAG_LOCAL_ATLAS:-}${RAG_LOCAL_POSTGRES:-}" == *"1"* ]] \
-    || [[ " $* " == *" --mongodb-"* ]] \
-    || [[ " $* " == *" --postgres-"* ]] \
-    || [[ " $* " == *" --elasticsearch-"* ]] \
-    || [[ " $* " == *" --redis-"* ]]; then
+  # resolve_stack_mode marks explicit mode flags. Env selectors set before this
+  # script is called are also CLI-owned, so .env cannot override them.
+  if [[ "${RAG_MONGODB_LOCAL:-}${RAG_MONGODB_CLOUD:-}${RAG_POSTGRES_LOCAL:-}${RAG_POSTGRES_CLOUD:-}${RAG_ELASTICSEARCH_LOCAL:-}${RAG_ELASTICSEARCH_CLOUD:-}${RAG_REDIS_LOCAL:-}${RAG_REDIS_CLOUD:-}${RAG_LOCAL_ATLAS:-}${RAG_LOCAL_POSTGRES:-}" == *"1"* ]]; then
     STACK_MODE_FROM_CLI=1
   fi
-  local arg
-  for arg in "$@"; do
-    case "$arg" in
-      --mongodb-local | --mongodb-cloud | --postgres-local | --postgres-cloud | --elasticsearch-local | --elasticsearch-cloud | --redis-local | --redis-cloud)
-        STACK_MODE_FROM_CLI=1
-        ;;
-    esac
-  done
   export FORCE_BUILD LOCAL_ATLAS LOCAL_POSTGRES STACK_DB_TYPE STACK_LOCATION STACK_STORAGE_MODE STACK_MODE_FROM_CLI
 }
 
@@ -587,5 +576,5 @@ fi
 echo ""
 echo "Aim UI:      ./scripts/docker/aim-ui.sh  → http://localhost:43800 (experiment runs in ./.aim)"
 echo ""
-echo "Dev stack:   RAG_DEV_STACK=1 ./start-services.sh [--mongodb-local|--postgres-local]"
-echo "Force build: ./start-services.sh --force-build [--mongodb-local|--postgres-local]"
+echo "Dev stack:   RAG_DEV_STACK=1 ./start-services.sh [--mongodb-local|--postgres-local|--supabase-local]"
+echo "Force build: ./start-services.sh --force-build [--mongodb-local|--postgres-local|--supabase-local]"

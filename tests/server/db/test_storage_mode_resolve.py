@@ -68,6 +68,7 @@ printf 'db=%s\\n' "$STACK_DB_TYPE"
 printf 'loc=%s\\n' "$STACK_LOCATION"
 printf 'atlas=%s\\n' "$LOCAL_ATLAS"
 printf 'pg=%s\\n' "$LOCAL_POSTGRES"
+printf 'cli=%s\\n' "${{STACK_MODE_FROM_CLI:-0}}"
 """
     merged = _clean_env(**(env or {}))
     return subprocess.run(
@@ -95,16 +96,17 @@ def _kv(stdout: str) -> dict[str, str]:
         (("--mongodb-local",), "mongodb-local"),
         (("--mongodb-cloud",), "mongodb-cloud"),
         (("--postgres-local",), "postgres-local"),
+        (("--supabase-local",), "postgres-local"),
         (("--postgres-cloud",), "postgres-cloud"),
     ],
 )
-def test_canonical_flags_resolve_storage_mode(
+def test_given_a_stack_flag_when_resolved_then_storage_mode_matches(
     args: tuple[str, ...],
     expected: str,
 ) -> None:
     """
-    Scenario: Each canonical flag maps to one storage_mode compound.
-    Slice: slice-37-postgres-local-cloud-parity
+    Scenario: Canonical flags and the Supabase local alias map to storage modes.
+    Slice: slice-70-supabase-local-alias
 
     Given a single mode selector
     When resolve_stack_mode runs
@@ -114,8 +116,70 @@ def test_canonical_flags_resolve_storage_mode(
     result = _resolve(*args)
 
     ### Then
-    assert result.returncode == 0, result.stderr
-    assert _kv(result.stdout)["mode"] == expected
+    assert result.returncode == 0, f"Stack mode resolution failed: {result.stderr}"
+    assert _kv(result.stdout)["mode"] == expected, "Resolved mode differs from the flag contract"
+
+
+def test_given_supabase_local_flag_when_resolved_then_cli_mode_is_explicit() -> None:
+    """
+    Scenario: The Supabase-named local alias cannot be overridden by .env resolution.
+    Slice: slice-70-supabase-local-alias
+
+    Given --supabase-local selects the local Postgres stack
+    When resolve_stack_mode handles the flag
+    Then it reports canonical postgres-local mode as an explicit selector.
+    """
+    ### Given / When
+    result = _resolve("--supabase-local")
+    actual_state = _kv(result.stdout)
+
+    ### Then
+    assert result.returncode == 0, f"Alias resolution failed: {result.stderr}"
+    assert actual_state["mode"] == "postgres-local", "Alias changed the canonical mode"
+    assert actual_state["cli"] == "1", "Alias must prevent .env mode from overriding it"
+
+
+def test_given_supabase_local_and_mongodb_cloud_when_resolved_then_conflict_is_reported() -> None:
+    """
+    Scenario: The local alias conflicts with another backend selector.
+    Slice: slice-70-supabase-local-alias
+
+    Given --supabase-local and --mongodb-cloud together
+    When resolve_stack_mode handles the flags
+    Then it rejects the conflicting backend selection.
+    """
+    ### Given / When
+    result = _resolve("--supabase-local", "--mongodb-cloud")
+
+    ### Then
+    assert result.returncode == 1, "Conflicting modes must be rejected"
+    assert "conflicting mode selectors" in result.stderr, "Conflict guidance must be shown"
+    assert "postgres-local" in result.stderr, "Alias must identify its canonical mode"
+    assert "mongodb-cloud" in result.stderr, "The second conflicting mode must be named"
+
+
+def test_given_supabase_local_when_help_is_requested_then_alias_is_explained() -> None:
+    """
+    Scenario: Launcher help explains the local Postgres alias.
+    Slice: slice-70-supabase-local-alias
+
+    Given the user requests launcher help
+    When the help is rendered
+    Then it identifies --supabase-local as an alias for local pgvector/Postgres.
+    """
+    ### Given / When
+    result = subprocess.run(
+        ["bash", str(_REPO / "start-services.sh"), "--help"],
+        capture_output=True,
+        text=True,
+        cwd=_REPO,
+        check=False,
+    )
+
+    ### Then
+    assert result.returncode == 0, f"Launcher help failed: {result.stderr}"
+    assert "--supabase-local" in result.stdout, "Help must list the local alias"
+    assert "Alias for --postgres-local" in result.stdout, "Help must explain canonical behavior"
 
 
 @pytest.mark.parametrize(

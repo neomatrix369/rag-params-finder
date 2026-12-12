@@ -26,7 +26,7 @@
 - Gate evidence: `docs/plan/gate-evidence/slice-66.json` (not created)
 - SLICE-65C exporter retirement (blocks on this slice's full closure)
 
-**Note:** A second spec `SLICE-66-REDIS-PER-RUN-CAPACITY-GUARD` shares the number 66 on branch `slice/66-redis-capacity-guard` — owner to renumber before merging.
+**Note:** The Redis per-run capacity-guard plan was renumbered to [SLICE-68](../05-storage/SLICE-68-REDIS-PER-RUN-CAPACITY-GUARD.md) before integration; Slice 66 remains this cross-store comparison.
 
 ---
 

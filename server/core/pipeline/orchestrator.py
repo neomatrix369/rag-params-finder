@@ -95,7 +95,7 @@ def _experiment_cancelled_in_db(experiment_id: str) -> bool:
     return get_storage_backend().is_experiment_cancelled(experiment_id)
 
 
-def _store_chunks(chunk_docs: list[dict]) -> None:
+def _store_chunks(chunk_docs: list[dict], *, run_id: str, dims: int) -> None:
     """Write chunk documents through the vector-store port (DECISIONS #240).
 
     Module-qualified access (``store_factory.get_vector_store()``, not a
@@ -108,7 +108,15 @@ def _store_chunks(chunk_docs: list[dict]) -> None:
     """
     start = time.monotonic()
     vector_store = store_factory.get_vector_store()
-    vector_store.insert_chunks(chunk_docs)
+    guarded_insert = getattr(type(vector_store), "insert_chunks_with_capacity_check", None)
+    if guarded_insert is None:
+        vector_store.insert_chunks(chunk_docs)
+    else:
+        cast(Any, vector_store).insert_chunks_with_capacity_check(
+            chunk_docs,
+            dims=dims,
+            run_id=run_id,
+        )
     logger.debug(
         "vector store write — store=%s elapsed_ms=%s docs=%s",
         vector_store.storage_mode(),
@@ -1108,7 +1116,11 @@ def _run_single(
             }
             for i, (chunk, emb) in enumerate(zip(chunks, embeddings))
         ]
-        _store_chunks(chunk_docs)
+        _store_chunks(
+            chunk_docs,
+            run_id=run_id,
+            dims=_model_info["dimensions"] if _model_info else 384,
+        )
         logger.info("chunks stored — %s documents", len(chunk_docs))
 
         check_control(experiment_id)
