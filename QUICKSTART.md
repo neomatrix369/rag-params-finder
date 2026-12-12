@@ -146,8 +146,14 @@ The `.env.example` file contains the available settings and safe placeholders. T
 
 Keep credentials in `.env`; never put them in committed YAML configs.
 
-This installs the `rag-params-finder` command. Before starting the services,
-make sure the CLI is installed; after the server is running, submit a sweep with:
+To install the `rag-params-finder` command, run this from the project root
+before starting the services:
+
+```bash
+uv pip install -e .
+```
+
+After the server is running, submit a sweep with:
 
 ```bash
 rag-params-finder run --config configs/mongodb/example-local.yaml
@@ -192,8 +198,13 @@ cp .env.example .env
 
 No `.env` values need to be edited for this path.
 
-Before starting the stack, install the CLI by following [Install](#install)
-(`uv pip install -e .`). Once the server is healthy, run your first sweep with:
+Before starting the stack, install the CLI from the project root:
+
+```bash
+uv pip install -e .
+```
+
+Once the server is healthy, run your first sweep with:
 
 ```bash
 rag-params-finder run --config configs/mongodb/example-local.yaml
