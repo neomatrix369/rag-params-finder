@@ -146,6 +146,13 @@ The `.env.example` file contains the available settings and safe placeholders. T
 
 Keep credentials in `.env`; never put them in committed YAML configs.
 
+This installs the `rag-params-finder` command. Before starting the services,
+make sure the CLI is installed; after the server is running, submit a sweep with:
+
+```bash
+rag-params-finder run --config configs/mongodb/example-local.yaml
+```
+
 For the complete YAML and environment variable reference, see [Configuration Reference](docs/user-guide/configuration.md).
 
 > **Naming note:** `configs/mongodb/example-local.yaml` uses **local embedding models** (sentence-transformers), not local MongoDB. Any MongoDB example works with either Atlas backend — only `MONGODB_URI` (or `./start-services.sh --mongodb-local`) picks the database. Matching Supabase/pgvector examples live under `configs/supabase/`.
@@ -184,6 +191,13 @@ cp .env.example .env
 ```
 
 No `.env` values need to be edited for this path.
+
+Before starting the stack, install the CLI by following [Install](#install)
+(`uv pip install -e .`). Once the server is healthy, run your first sweep with:
+
+```bash
+rag-params-finder run --config configs/mongodb/example-local.yaml
+```
 
 ```bash
 ./start-services.sh --mongodb-local      # MongoDB + server + dashboard

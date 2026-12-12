@@ -80,7 +80,7 @@ One YAML. N experiments. Evidence-based decision. Ship the right config first.
 | **New user — Elasticsearch (vector-only)** | [Elasticsearch Setup](docs/user-guide/elasticsearch-setup.md) | `./start-services.sh --elasticsearch-local` + `configs/elasticsearch/example-local.yaml` |
 | **New user — Redis (vector-only)** | [Redis Setup](docs/user-guide/redis-setup.md) | `./start-services.sh --redis-local` + `configs/redis/example-local.yaml` |
 | **New user — DoubleWord (batch embeddings)** | [DoubleWord Setup](docs/user-guide/doubleword-setup.md) | `DOUBLEWORD_API_KEY` in `.env` + `configs/mongodb/example-doubleword.yaml` (async batch API) |
-| **New user — first sweep** | [QUICKSTART](QUICKSTART.md) | Install, run server + CLI, open dashboard |
+| **New user — first sweep** | [QUICKSTART](QUICKSTART.md) | Install the CLI, start services, then run `rag-params-finder run --config configs/mongodb/example-local.yaml` |
 | **Operator — config & CLI** | [Configuration Reference](docs/user-guide/configuration.md) | YAML sweeps, env vars, `rag-params-finder` commands |
 | **Operator — dashboard** | [Dashboard Guide](docs/user-guide/dashboard-guide.md) | Live phases, Search Explorer, experiment controls |
 | **Operator — fixing errors** | [Troubleshooting](docs/user-guide/troubleshooting.md) | Indexes, Voyage limits, Docker, Postgres, storage quota |
@@ -123,6 +123,14 @@ Uses [SIE](docs/user-guide/sie-setup.md) open-source embeddings — BGE-M3 and S
 ## 🚀 Quick Start
 
 See **[QUICKSTART.md](QUICKSTART.md)** for install, `.env`, server, dashboard, and first sweep commands (including optional Docker).
+
+The first MongoDB Local sweep command is:
+
+```bash
+rag-params-finder run --config configs/mongodb/example-local.yaml
+```
+
+Install the CLI and start the services first; the [Quickstart](QUICKSTART.md#install) shows the steps.
 
 ---
 
