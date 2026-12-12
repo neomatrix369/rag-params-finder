@@ -83,8 +83,8 @@ override-dependencies = [
     "certifi>=2026.10.18",
     # dnspython — CVE-2026-114605 fixed in 2.9.0
     "dnspython>=2.9.0",
-    # filelock — CVE-2026-112907/112909/112910/112913/112915/112935/112936/112939/112940 fixed in 4.0.9
-    "filelock>=4.0.9",
+    # filelock — CVE-2026-144352 and related advisories fixed in 4.3.0
+    "filelock>=4.3.0",
     # setuptools — GHSA-xmj3-9gf7-h52w fixed in 84.1.0
     "setuptools>=84.1.0",
 ]
