@@ -53,6 +53,15 @@ cp .env.example .env
 ./start-services.sh --mongodb-local
 ```
 
+**Windows + Docker Desktop:** If Docker reports a mount or shared-folder
+permission error, allow Docker Desktop to access the project folder. Depending
+on your Docker Desktop backend and version, find this under **Settings →
+Resources → File sharing** or **Settings → Shared Folders**. Add the folder
+containing this repository (and any host folders named in volume mounts), then
+apply the change and retry. With WSL 2, keep the repository in the WSL Linux
+filesystem and enable Docker Desktop integration for that WSL distribution.
+See [Docker's Windows mount troubleshooting](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/#using-mounted-volumes-and-getting-runtime-errors-indicating-an-application-file-is-not-found-access-to-a-volume-mount-is-denied-or-a-service-cannot-start).
+
 For this path, `.env` only needs to exist; no values need to be edited. Then open `http://localhost:5374`. The Docker stack starts MongoDB Atlas Local, the API server, and the dashboard.
 
 <details>
@@ -136,6 +145,19 @@ cd frontend && npm install && cd ..
 cp .env.example .env
 ```
 
+In **Windows PowerShell**, use these Python environment commands instead of
+the Bash activation line above:
+
+```powershell
+uv venv
+.venv\Scripts\Activate.ps1
+uv pip install -e .
+```
+
+The Docker startup scripts are Bash scripts. On Windows, run them from WSL 2
+with Docker Desktop WSL integration enabled, or from a Bash environment that
+can use Docker Desktop.
+
 The `.env.example` file contains the available settings and safe placeholders. The `.env` file is the local, uncommitted configuration read by the server and startup scripts. Edit only the values required by the path you selected:
 
 - Atlas Cloud: set `MONGODB_URI` to the Atlas connection string.
@@ -152,6 +174,21 @@ before starting the services:
 ```bash
 uv pip install -e .
 ```
+
+The editable install registers the `rag-params-finder` command in the active
+Python environment. Check it with `rag-params-finder version` while the
+environment is active. If your shell says the command is not found, activate
+the environment again (`source .venv/bin/activate`; PowerShell:
+`.venv\Scripts\Activate.ps1`) and retry, or run it directly as
+`.venv/bin/rag-params-finder version` (PowerShell:
+`.venv\Scripts\rag-params-finder.exe version`).
+
+During installation, `uv` may warn that hardlinks are unavailable and it is
+copying files instead. This is a performance warning, not an install failure;
+wait for the command to finish and check its exit status. To suppress it, set
+`UV_LINK_MODE=copy` before installing (PowerShell:
+`$env:UV_LINK_MODE = "copy"`). If installation exits with an error, use the
+last lines of its output to diagnose the failure.
 
 After the server is running, submit a sweep with:
 
@@ -186,6 +223,8 @@ CLI on the host always uses `SERVER_URL=http://localhost:8001` (default in `.env
 
 Pick **one** path. MongoDB must be reachable before the server health check passes (Docker waits for the server; the dashboard waits on the server).
 
+> **First Docker start:** Docker downloads the base images and builds the dependency layers. This can take several minutes, or longer on a slow connection. Allow at least **3 GB of free Docker disk space** for the images and build layers; more is useful if Docker already has other images or caches.
+
 ### Path A — Docker + zero cloud (recommended offline)
 
 No Atlas account. MongoDB Atlas Local runs in Docker; indexes are auto-created on boot (~3 –60 s first time).
@@ -198,9 +237,11 @@ cp .env.example .env
 
 No `.env` values need to be edited for this path.
 
-Before starting the stack, install the CLI from the project root:
+Before starting the stack, create and activate a Python virtual environment, then install the CLI from the project root:
 
 ```bash
+uv venv
+source .venv/bin/activate
 uv pip install -e .
 ```
 

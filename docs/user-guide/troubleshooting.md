@@ -399,6 +399,9 @@ db.results.deleteMany({experiment_id: exp_id})
 | Cause | Fix |
 |---|---|
 | Docker not running | Start Docker Desktop; verify with `docker info` |
+| `rag-params-finder: command not found` after setup | Activate the project virtual environment and run `uv pip install -e .` from the repository root. Verify with `rag-params-finder version`; see [Getting Started](getting-started.md#-install). |
+| `uv` says hardlinks failed and it is falling back to copies | This is a performance warning; let installation finish. Set `UV_LINK_MODE=copy` to suppress it. If installation exits unsuccessfully, inspect the final error lines. |
+| Docker on Windows says a mounted folder is unavailable, mount denied, or service cannot start | Allow Docker Desktop to access the repository folder under its file-sharing settings (label varies by backend/version), then retry. With WSL 2, enable Docker integration for the distribution and keep the repository in the WSL Linux filesystem. See [QUICKSTART](../../QUICKSTART.md) and [Docker's mount troubleshooting guide](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/#using-mounted-volumes-and-getting-runtime-errors-indicating-an-application-file-is-not-found-access-to-a-volume-mount-is-denied-or-a-service-cannot-start). |
 | Placeholder `.env` | Set real `MONGODB_ATLAS_CLOUD_URI` / `MONGODB_ATLAS_LOCAL_URI` (not `your_mongodb_atlas_uri_here`); use `NONINTERACTIVE=1` for fail-fast without prompts |
 | Port 8001 or 5374 in use | Stop local `uvicorn` / `npm run dev`, or use `./start-services.sh` port-conflict menu |
 | Atlas unreachable from container | Atlas **Network Access** must allow your IP (or `0.0.0.0/0` for dev); check `curl http://localhost:8001/healthz` → `"mongodb": "ok"` |
