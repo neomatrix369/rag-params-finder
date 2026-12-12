@@ -3,6 +3,7 @@
 # Source from project root: source ./scripts/lib/storage_mode.sh
 #
 # Canonical modes: mongodb-local | mongodb-cloud | postgres-local | postgres-cloud
+# Input alias: --supabase-local → postgres-local (not a separate runtime mode).
 #                  elasticsearch-local | elasticsearch-cloud
 # elasticsearch is vector-only: it exports VECTOR_STORE_BACKEND and pairs a
 # run-state store (default mongodb-local, overridable by STORAGE_BACKEND).
@@ -98,6 +99,7 @@ resolve_stack_mode() {
   STACK_DB_TYPE=""
   STACK_LOCATION=""
   STACK_STORAGE_MODE=""
+  STACK_MODE_FROM_CLI=0
   LOCAL_ATLAS=0
   LOCAL_POSTGRES=0
   LOCAL_ELASTICSEARCH=0
@@ -108,6 +110,10 @@ resolve_stack_mode() {
   local force_build=0
 
   while [[ $# -gt 0 ]]; do
+    # A local/cloud selector is CLI-owned. The allowlist below rejects unknown tokens.
+    case "$1" in
+      --*-local | --*-cloud) STACK_MODE_FROM_CLI=1 ;;
+    esac
     case "$1" in
       --mongodb-local)
         selected+=("mongodb-local")
@@ -118,6 +124,10 @@ resolve_stack_mode() {
         shift
         ;;
       --postgres-local)
+        selected+=("postgres-local")
+        shift
+        ;;
+      --supabase-local)
         selected+=("postgres-local")
         shift
         ;;
@@ -269,7 +279,7 @@ resolve_stack_mode() {
     echo "Deprecated: ${dep}" >&2
   done
 
-  export STACK_DB_TYPE STACK_LOCATION STACK_STORAGE_MODE LOCAL_ATLAS LOCAL_POSTGRES LOCAL_ELASTICSEARCH LOCAL_REDIS FORCE_BUILD
+  export STACK_DB_TYPE STACK_LOCATION STACK_STORAGE_MODE STACK_MODE_FROM_CLI LOCAL_ATLAS LOCAL_POSTGRES LOCAL_ELASTICSEARCH LOCAL_REDIS FORCE_BUILD
   return 0
 }
 

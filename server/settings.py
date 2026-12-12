@@ -2,7 +2,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pydantic import SecretStr, computed_field, field_validator, model_validator
+from pydantic import (
+    SecretStr,
+    ValidationInfo,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from server.db.ports.registry import known_vector_stores, vector_store_can_host_run_state
@@ -102,10 +108,6 @@ class Settings(BaseSettings):
     voyage_rpm_limit: int = 3
     voyage_tpm_limit: int = 10_000
 
-    # Manual cluster storage quota override (MB). When > 0, skips Atlas API auto-detect.
-    # Set MONGODB_STORAGE_LIMIT_MB=0 (default) to auto-detect via Atlas Admin API or hide quota.
-    mongodb_storage_limit_mb: float = 0.0
-
     # Optional Atlas Admin API credentials for auto-detecting cluster storage quota.
     # Create keys at cloud.mongodb.com → Organization Access Manager → API Keys.
     # ATLAS_GROUP_ID is the 24-char project ID from your Atlas project URL.
@@ -165,6 +167,10 @@ class Settings(BaseSettings):
     # can hold run state must equal storage_backend; a vector-only store
     # (e.g. "elasticsearch") may pair with either run-state store.
     vector_store_backend: str = ""
+
+    # Manual cluster storage quota override (MB). When > 0, skips Atlas API auto-detect.
+    # Set MONGODB_STORAGE_LIMIT_MB=0 (default) to auto-detect via Atlas Admin API or hide quota.
+    mongodb_storage_limit_mb: float = 0.0
 
     # Elasticsearch — required when VECTOR_STORE_BACKEND=elasticsearch.
     # Set one (or both) of the cloud/local vars; cloud wins when both are non-empty.
@@ -253,6 +259,18 @@ class Settings(BaseSettings):
             parts = [x.strip() for x in value.split(",") if x.strip()]
             return parts if parts else list(_DEFAULT_CORS_ORIGINS)
         return list(_DEFAULT_CORS_ORIGINS)
+
+    @field_validator("mongodb_storage_limit_mb", mode="before")
+    @classmethod
+    def ignore_mongodb_limit_for_other_vector_stores(
+        cls, value: object, info: ValidationInfo
+    ) -> object:
+        """Only validate MongoDB's quota setting when MongoDB stores vectors."""
+        run_state = str(info.data.get("storage_backend", "sqlite"))
+        vector_store = str(info.data.get("vector_store_backend") or run_state)
+        if normalize_storage_backend(vector_store) != "mongodb":
+            return 0.0
+        return value
 
     @model_validator(mode="after")
     def storage_backend_must_be_known(self) -> Settings:

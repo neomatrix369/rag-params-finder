@@ -103,12 +103,24 @@ Dense scores use the shared `(1+cos)/2` scale: Redis returns COSINE **distance**
 
 ## Sizing
 
-Redis holds data in RAM. Float32 embeddings use `dim × 4` bytes per vector, plus the HNSW graph (`M=16`). The local container is capped at `--maxmemory 256mb`. Estimated capacity:
+Redis holds data in RAM. The capacity estimate accounts for float32 embeddings
+(`dimensions × 4` bytes) and an estimated **5,784 bytes of per-key/index overhead**.
+That overhead uses the ~6.1 KB/key footprint observed during the 43,581-key Pell
+sweep in DECISIONS #293, with a 20% safety margin at 384 dimensions. It is a
+calibration from one workload, not a universal Redis sizing guarantee; graph,
+allocator, index, metadata, and workload differences can change actual use.
 
-- **384-dim**: ~120,000 vectors in 256 MB (~2.1 KB/vector)
-- **1024-dim**: ~54,500 vectors in 256 MB (~4.7 KB/vector)
+The local container is capped at `--maxmemory 256mb`. At 384 dimensions the
+provisional estimate is 7,320 bytes per chunk (about 35,000 chunks per 256 MiB
+before reserving memory already in use). At 1,024 dimensions the estimate is
+9,880 bytes per chunk. Treat these as conservative planning figures and leave
+additional headroom for Redis itself and concurrent work.
 
-Preflight rejects a sweep that would exceed `maxmemory - used_memory` before any embedding is written.
+The submit-time preflight estimates the full sweep before embedding starts. A
+second check measures the actual chunk count and current `maxmemory - used_memory`
+immediately before each Redis run is stored. A run that no longer fits fails
+with its run ID and chunk count; the sweep follows its configured `on_error`
+policy. Both checks are skipped when Redis reports `maxmemory=0` (unlimited).
 
 For production deployments, size Redis to hold peak vectors plus headroom for the HNSW graph. Use `INFO memory` to check `used_memory` and `maxmemory`.
 

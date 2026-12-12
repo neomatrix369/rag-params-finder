@@ -21,6 +21,7 @@ from server.core.pipeline.experiment_control import request_pause
 from server.core.pipeline.orchestrator import resume_sweep
 from server.core.results_analyzer import analyze_results
 from server.db.ports import registry as vector_store_registry
+from server.db.redis.preflight import RedisPreflightError
 from server.models.config import expand_sweep
 from server.settings import settings
 from tests.fixtures.split_store import CHUNK_SIZE
@@ -86,6 +87,28 @@ class _FailFirstUpsert(MemoryVectorStore):
             self.failures_remaining -= 1
             raise RuntimeError("memory vector store upsert failed")
         super().insert_chunks(docs)
+
+
+class _FailFirstCapacityCheck(MemoryVectorStore):
+    """Rejects the first run at the pre-storage capacity guard, then behaves normally."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.failures_remaining = 1
+
+    def insert_chunks_with_capacity_check(
+        self,
+        docs: list[dict],
+        *,
+        dims: int,
+        run_id: str,
+    ) -> None:
+        if self.failures_remaining:
+            self.failures_remaining -= 1
+            raise RedisPreflightError(
+                f"capacity guard rejected run {run_id}: {len(docs)} chunks exceed available memory"
+            )
+        self.insert_chunks(docs)
 
 
 class _PauseAfterFirstComplete(FakeRunStateStore):
@@ -380,6 +403,68 @@ class TestSplitStoreOnErrorShould:
         assert "memory" in str(failed[0].get("error_message")), (
             "the failed run should name the memory vector store"
         )
+        assert len(runs) == expected_run_count, (
+            f"on_error={on_error} should leave {expected_run_count} run(s), found {len(runs)}"
+        )
+
+
+class TestSplitStoreCapacityGuardShould:
+    @pytest.mark.parametrize(
+        ("on_error", "expected_run_count"),
+        [("continue", 2), ("stop", 1)],
+    )
+    def test_given_run_capacity_guard_rejects_when_sweep_runs_then_on_error_is_honoured(
+        self,
+        on_error: str,
+        expected_run_count: int,
+        monkeypatch: pytest.MonkeyPatch,
+        split_store_guards: None,
+    ) -> None:
+        """
+        Scenario: A pre-storage Redis capacity failure marks only its run and follows on_error.
+        Slice: 68 — per-run memory guard
+
+        Given a two-run sweep whose first capacity check fails,
+        When it runs with on_error continue or stop,
+        Then no chunks are written for the rejected run and scheduling follows the policy.
+        """
+        ### Given
+        monkeypatch.setattr(settings, "storage_backend", "mongodb")
+        monkeypatch.setattr(settings, "vector_store_backend", "memory")
+        monkeypatch.setattr(
+            settings,
+            "mongodb_atlas_local_uri",
+            "mongodb://localhost:27017/split-store-capacity-guard",
+        )
+        monkeypatch.setitem(
+            vector_store_registry._VECTOR_STORE_REGISTRY,
+            "memory",
+            "tests.helpers.memory_vector_store:MemoryVectorStore",
+        )
+        storage = FakeRunStateStore()
+        vector_store = _FailFirstCapacityCheck()
+        _recording_embedder(monkeypatch)
+        config = _two_run_config(on_error)
+        client = TestClient(_make_app())
+
+        ### When
+        with _patch_backends(storage=storage, vector_store=vector_store):
+            response = client.post("/experiments", json=config.model_dump(mode="json"))
+            assert response.status_code == 200, response.text
+            experiment_id = response.json()["experiment_id"]
+            _wait_for_terminal_status(storage, experiment_id)
+            runs = storage.find_run_statuses(experiment_id)
+
+        ### Then
+        failed = [run for run in runs if run.get("phase") == "failed"]
+        assert failed, "the run rejected by the capacity guard should be FAILED"
+        assert "capacity" in str(failed[0].get("error_message")).lower(), (
+            "the failed run should retain the capacity diagnostic"
+        )
+        if on_error == "continue":
+            assert len(vector_store.chunks) > 0, "the allowed follow-up run should store its chunks"
+        else:
+            assert vector_store.chunks == [], "stop policy should not schedule a follow-up run"
         assert len(runs) == expected_run_count, (
             f"on_error={on_error} should leave {expected_run_count} run(s), found {len(runs)}"
         )

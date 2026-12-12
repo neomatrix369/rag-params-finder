@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Slice 68 — Redis per-run capacity guard** — Redis estimates include a provisional per-key overhead calibrated from the observed Pell sweep, and the adapter checks actual chunk count and current free `maxmemory` immediately before storage. The estimate is explicitly workload-specific; `maxmemory=0` retains the existing unlimited-memory behavior. See [Redis setup](docs/user-guide/redis-setup.md) and [ADR-007](docs/adr/ADR-007-redis.md).
+- **Slice 69 — TuringDB + Modal feasibility plan** — adds a discovery spec for current architecture, raw-data processing, RAGAS candidate generation, manual golden-set review, metrics/heatmap needs, and a small TuringDB/Modal feasibility gate before implementation.
+- **Slice 70 — `--supabase-local` alias** — accepts this flag as an alias for `--postgres-local`; it starts the existing local pgvector/Postgres stack and retains the `postgres-local` runtime identity. It does not launch a local Supabase stack. MongoDB-only storage-limit configuration no longer blocks startup when MongoDB is not the active vector store; MongoDB validation remains active when it is.
+
 - **Slice 67G — tips on every dashboard number, Glossary, Explorer planned total** — completes Slice 67 "Correct and Explainable Dashboard Numbers".
   - `GlossaryButton` mounted on every screen via `AppPageChrome`; 10 fixed terms (Run, Planned runs, Configuration, Trial, Query result, Golden query/record, Similarity score, Lone run = 100, Observed vs planned, Est.) live in pure `glossary.ts`.
   - Detail screen: `detailExplain.ts` (10 pure explain functions) on every stat card; `StatTile` renders one `InfoTip`; `estimateLabels.ts` expanded with scope-annotated estimates.

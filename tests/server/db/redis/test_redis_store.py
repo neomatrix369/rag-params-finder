@@ -281,6 +281,44 @@ class TestInsertChunksShould:
         ### Then
         pipeline_mock.hset.assert_not_called()
 
+    def test_given_oversized_run_when_capacity_guarded_insert_runs_then_no_chunks_are_written(
+        self,
+    ) -> None:
+        """
+        Scenario: Redis rejects the run before writing any chunk when headroom is insufficient.
+        Slice: 68
+
+        Given Redis is one byte below the conservative one-chunk requirement,
+        When insert_chunks_with_capacity_check() runs,
+        Then it raises with the run identifier and never starts an HSET pipeline.
+        """
+        ### Given
+        client = MagicMock()
+        client.info.return_value = {
+            "maxmemory": 7_319,
+            "used_memory": 0,
+        }
+        store = _store(client)
+        docs = [
+            {
+                "chunk_id": "chunk-run-68-0",
+                "experiment_id": "experiment-run-68",
+                "run_id": "run-capacity-68",
+                "text": "content",
+                "embedding": [0.0] * 384,
+                "embedding_model": "all-MiniLM-L6-v2",
+                "chunk_method": "recursive",
+                "chunk_size": 128,
+                "overlap": 0,
+            }
+        ]
+
+        ### When / Then
+        with pytest.raises(RedisPreflightError, match="run-capacity-68"):
+            store.insert_chunks_with_capacity_check(docs, dims=384, run_id="run-capacity-68")
+
+        assert client.pipeline.call_count == 0, "capacity rejection must happen before HSET"
+
 
 class TestDeleteChunksForExperimentShould:
     def test_deletes_all_matched_keys_across_pages(self) -> None:
