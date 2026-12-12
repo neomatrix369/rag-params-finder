@@ -25,6 +25,16 @@ implementation-ready follow-up slices only after feasibility is demonstrated.
 - Retrieval metrics are planned separately in Slice 60. This spike should define the
   boundary and data contract, not silently expand Slice 60.
 
+## Entry gate and missing-input outcome
+
+The representative raw dataset and the notes or artifacts that describe the previous
+manual RAGAS-to-golden-set steps are required inputs for the end-to-end trial. Inventory
+them before implementation work begins, including source, license, format, size, and
+provenance. If either input is unavailable, complete the architecture and tool feasibility
+investigation that does not depend on it, then record **NEEDS-INPUT** with the exact missing
+artifact, owner, and next action. Do not claim the end-to-end data acceptance criterion is
+met and do not promote an implementation slice to ready.
+
 ## Non-goals
 
 - Do not replace the current vector-store architecture or make TuringDB the default.
@@ -45,22 +55,56 @@ implementation-ready follow-up slices only after feasibility is demonstrated.
 4. What should a golden record contain: source/document identifiers, evidence spans,
    expected entities/relations, expected answer, labels, reviewer state, and provenance?
 5. Where should Modal run preprocessing/evaluation, and how are artifacts, credentials,
-   retries, logs, costs, and reproducibility handled?
+   retries, logs, costs, and reproducibility handled? Distinguish offline data preparation
+   and evaluation from production query-time retrieval. Verify network access between Modal
+   and the proposed TuringDB deployment, artifact persistence, processing region, retention
+   and deletion behavior, and recovery from retries and partial failures.
 6. How would TuringDB coexist with the current vector-store adapters and run-state store?
    Is it an optional graph retriever, a graph index sidecar, or a separate experiment target?
 7. What metrics are needed for graph and vector retrieval, and how can heatmaps show hit
    locations without implying relevance that has not been judged?
 
+## Reproducibility and adjudication contract
+
+The feasibility trial must produce a manifest alongside every candidate and accepted
+dataset. Record source-file hashes and licenses; parser, normalizer, and RAGAS versions;
+model/provider identifiers; generation and evaluation prompts; configuration and random
+seeds where supported; and stable document, query, candidate, and golden-record IDs. Hash
+the normalized corpus, generated candidate artifacts, and final dataset so a rerun can
+identify whether inputs or outputs changed. Freeze the exact candidate artifact used for
+manual adjudication. Require deterministic normalized transforms and stable IDs. Do not
+assume model generation is bit-for-bit repeatable: preserve its output and record the
+provider, model, prompt, and configuration used to create it. Store secrets outside the
+manifest and artifacts.
+
+Before generating candidates, define a held-out evaluation split. Do not use its queries,
+expected answers, evidence labels, or source annotations to build the graph/vector indexes,
+select prompts, or create examples for generation. Use the same held-out queries and corpus
+for the graph and vector comparison.
+
+Manual adjudication must record the reviewer, timestamp, rubric version, decision
+(accept/reject/needs-review), reason, evidence span, and any edit from candidate to accepted
+record. Ambiguous cases and reviewer disagreements remain traceable; resolve disagreements
+through a documented second review or mark the record unresolved. Before the trial, the
+owner records the acceptance thresholds for dataset quality and retrieval comparison; this
+slice defines no numeric quality target on the owner's behalf.
+
 ## Deliverables
 
 1. A current-system architecture view and proposed integration boundary, with data/control
-   flows and rejected alternatives.
+   flows and rejected alternatives. Update `docs/contributor-guide/architecture.md` with
+   current C4 context and container views plus a proposed TuringDB/Modal data-and-control
+   flow. State whether graph retrieval would be a separate experiment target, a retrieval
+   adapter, or a sidecar, and map that choice to the current `VectorStore` and retriever
+   contracts.
 2. A data inventory and repeatable raw-data → normalized corpus → RAGAS candidates → manual
    adjudication → versioned golden dataset workflow, including provenance and validation.
 3. A small, reproducible TuringDB GraphRAG principle test against a representative sample;
    compare it with the current vector path for quality, latency, and operational effort.
-4. A Modal feasibility note covering runtime, inputs/outputs, secrets, artifact persistence,
-   reproducibility, cost measurement, and failure recovery.
+4. A Modal feasibility note separating offline preparation/evaluation from production
+   retrieval and covering runtime, inputs/outputs, network access to TuringDB, secrets,
+   artifact persistence, region and retention, reproducibility, cost measurement, retries,
+   and failure recovery.
 5. A metric and visualization requirements note covering existing metrics, Slice 60,
    candidate graph-aware measures, and vector hit heatmaps.
 6. A decision record with evidence-based GO / NO-GO / NEEDS-INPUT outcome, followed by
@@ -68,14 +112,27 @@ implementation-ready follow-up slices only after feasibility is demonstrated.
 
 ## Acceptance criteria
 
-- [ ] Current architecture is verified from live code paths and documented with at least
-      context, container/component, and data-flow views.
-- [ ] All reference repos and supplied research are labeled as evidence, hypothesis, or
-      example; no reference feature is assumed to exist in this project.
+- [ ] Current architecture is verified from live code paths and documented with C4 context,
+      container, and data/control-flow views in `docs/contributor-guide/architecture.md`.
+- [ ] The proposed integration boundary maps to the current `VectorStore` and retriever
+      contracts and compares the separate-target, adapter, and sidecar options.
+- [ ] All reference repos and supplied research appear in an evidence table labeled as
+      evidence, hypothesis, or example; no reference feature is assumed to exist here.
 - [ ] A sample dataset can be processed end to end with recorded versions, provenance,
-      deterministic output, schema validation, and a manual-review checkpoint.
+      source and output hashes, deterministic normalization and stable IDs, preserved
+      generation artifacts, schema validation, and a manual-review checkpoint with a
+      versioned rubric and disagreement path. If required inputs are
+      unavailable, record NEEDS-INPUT with the missing artifacts, owners, and next actions;
+      do not mark this end-to-end criterion as passed.
 - [ ] The resulting golden set has a documented schema and reviewer status; rejected or
       ambiguous judgments remain traceable.
+- [ ] The evaluation split is held out from index construction and candidate generation;
+      owner-approved quality thresholds are recorded before the trial.
+- [ ] The Modal investigation distinguishes offline from production use and records
+      connectivity, artifact persistence, processing region, retention/deletion, retries,
+      and recovery evidence.
+- [ ] The comparison records its corpus and held-out query sample, quality measures,
+      latency, resource use, and limits so the evidence is reproducible and bounded.
 - [ ] TuringDB and current vector retrieval are compared on the same queries and corpus,
       with limitations and resource use recorded.
 - [ ] Modal has a documented deployment/data boundary and a small trial or a specific
@@ -87,14 +144,18 @@ implementation-ready follow-up slices only after feasibility is demonstrated.
 
 ## Initial evidence and dependencies
 
-- TuringDB study guide: local attachment supplied by the owner.
-- Use-case and pain-point walkthrough: <https://studio.youtube.com/video/9F8gl67DDGM/edit>
-- Supporting use-case material: <https://drive.google.com/file/d/1indo9Emnht_5kgB6ghgrNGa2KIxq29rv/view?usp=sharing>
-- GraphRAG principle example: <https://github.com/turing-db/turingdb-graphrag>
-- AskAlan production reference: <https://github.com/turing-db/askalan>
-- Heatmap example: <https://github.com/neomatrix369/aie7-cert-challenge>
-- RAGAS and raw-data workflow: owner to provide raw dataset and prior manual-step notes.
-- Use only public or de-identified data, as confirmed by the owner.
+| Source | Initial classification | What it can support | Limits / follow-up |
+|--------|------------------------|---------------------|--------------------|
+| TuringDB study guide (local owner attachment) | Research evidence | Concepts and constraints in the supplied research | Verify claims against current docs and a representative trial |
+| [Use-case walkthrough](https://studio.youtube.com/video/9F8gl67DDGM/edit) and [supporting material](https://drive.google.com/file/d/1indo9Emnht_5kgB6ghgrNGa2KIxq29rv/view?usp=sharing) | User-provided evidence | Use cases and pain points | Extract and map claims to observed workflows |
+| [TuringDB GraphRAG example](https://github.com/turing-db/turingdb-graphrag) | Example | Small graph retrieval principles | Not evidence of scale or fit for this system |
+| [AskAlan](https://github.com/turing-db/askalan) | Example | Production-oriented biomedical GraphRAG patterns | Not a drop-in design or proof of our workload fit |
+| [AIE7 heatmap example](https://github.com/neomatrix369/aie7-cert-challenge) | Example | Vector-hit heatmap presentation cues | Define hit/relevance semantics and validate them |
+| New raw dataset and previous manual RAGAS workflow | Required owner input; pending | Representative preparation and golden-set trial | Record exact artifacts and provenance at entry gate |
+
+Use only public or de-identified data, as confirmed by the owner. For the comparison,
+record the corpus and held-out query sample, metric definitions, latency and resource
+measurement method, and sample limitations; do not generalize from a small principle test.
 
 ## Abstraction views
 
