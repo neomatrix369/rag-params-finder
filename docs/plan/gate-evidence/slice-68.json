@@ -85,8 +85,22 @@
   },
   "review": {
     "verdict": "APPROVED",
-    "reviewer": "fallback independent reviewer using nWave review format",
-    "note": "The nw-platform-architect-reviewer role could not start because its required Haiku model is unsupported in this session. The available fallback reviewer approved the final diff, including cross-scanner parity and the temporary SCA exception."
+    "methodology": "nWave review format",
+    "reviewers": [
+      {
+        "model_family": "OpenAI",
+        "focus": "storage implementation and tests",
+        "verdict": "APPROVED",
+        "note": "No blocking correctness issues found; Python isinstance syntax changes preserve behavior, and lockfile constraints align with pyproject.toml."
+      },
+      {
+        "model_family": "OpenAI",
+        "focus": "security exception, scanner parity, and docs",
+        "verdict": "APPROVED_AFTER_FIX",
+        "note": "Initial review blocked the inaccurate claim that installed LangGraph dependencies do not import orjson. Updated the scanner notes, decision, and deferred work to acknowledge langgraph-sdk imports and residual risk; follow-up review found no blocking issues."
+      }
+    ],
+    "note": "The nw-platform-architect-reviewer specialist role could not start because its fixed Haiku model is unsupported in this session. Two independent OpenAI model reviewers applied nWave review criteria instead."
   },
   "deferred_items": [
     {

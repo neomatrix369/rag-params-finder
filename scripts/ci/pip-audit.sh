@@ -79,7 +79,8 @@ ML_IGNORE=(
   # transformers — CVE-2026-80047; fix requires ST 5+ major bump (current cap <4.0.0 for sie-sdk compat).
   --ignore-vuln CVE-2026-80047
   # orjson 3.13.0 — no fixed release listed; transitive via langsmith/langgraph-sdk.
-  # Application code has no direct orjson/LangGraph use; temporary owner exception: DECISIONS #321.
+  # App source has no direct orjson/LangGraph SDK call sites; SDK modules import orjson, so risk remains.
+  # Temporary owner exception: DECISIONS #321; remove after a fixed release is available.
   --ignore-vuln PYSEC-2026-4403
   --ignore-vuln PYSEC-2026-4404
   --ignore-vuln PYSEC-2026-4405
