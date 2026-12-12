@@ -2,15 +2,16 @@
 
 **Theme**: 05-storage | **Priority**: Should (operator experience and backend isolation) | **Estimate**: ~2–3 h
 **Depends on**: Slice 37 stack-mode resolver; Slice 33 local pgvector service
-**Status**: 🔀 ON BRANCH — alias implementation and focused tests complete; MongoDB-setting isolation added to scope and remains to implement; full repo gates pending
+**Status**: 🔀 ON BRANCH — alias and MongoDB-setting isolation implemented; focused tests complete; repo dependency audit has existing findings
 
 ## Goal
 
 Let operators use `./start-services.sh --supabase-local` as a product-friendly alias for
 `./start-services.sh --postgres-local`. The alias must run the same local pgvector/Postgres
 stack and keep runtime identity as `postgres-local`; it must not imply that local Supabase
-software is being launched. The Postgres path must also start when the MongoDB-only
-`MONGODB_STORAGE_LIMIT_MB` setting is absent, blank, or otherwise irrelevant to that backend.
+software is being launched. A non-MongoDB vector-store path must also start when the
+MongoDB-only `MONGODB_STORAGE_LIMIT_MB` setting is absent, blank, or otherwise irrelevant
+to that backend.
 
 ## Context
 
@@ -24,16 +25,17 @@ and environment precedence remain identical to the canonical flag.
 The server currently receives `MONGODB_STORAGE_LIMIT_MB` as an empty environment value
 when it is unset in `.env`, because Compose declares the variable unconditionally. Pydantic
 validates it as a number during settings construction, so the server exits before starting
-Postgres. This MongoDB-specific setting must not participate in validation or startup for
-Postgres, SQLite, Elasticsearch, or Redis modes. MongoDB mode retains the setting's existing
-numeric validation and storage-limit behavior.
+Postgres. This MongoDB-specific setting must not participate in validation or startup when
+the active vector store is not MongoDB. MongoDB vector-store mode retains the setting's
+existing numeric validation and storage-limit behavior, including split-store configurations
+where run state uses a different backend.
 
 ## Non-goals
 
 - Do not add or launch the Supabase CLI/local Supabase stack.
 - Do not change `STORAGE_BACKEND`, Compose profiles, service names, URIs, or storage-mode
   labels.
-- Do not change MongoDB storage-limit semantics when MongoDB is the active storage backend.
+- Do not change MongoDB storage-limit semantics when MongoDB is the active vector store.
 - Do not suppress unrelated invalid configuration or relax validation for settings used by
   the active backend.
 - Do not add a cloud `--supabase` alias; hosted Supabase remains `--postgres-cloud`.
@@ -47,15 +49,19 @@ numeric validation and storage-limit behavior.
 - [ ] Combining it with a conflicting mode selector fails with the existing conflict error.
 - [ ] `--help` and operator docs explain that it is an alias for local pgvector/Postgres,
       not a local Supabase stack.
-- [ ] With a non-MongoDB `STORAGE_BACKEND`, an unset or blank `MONGODB_STORAGE_LIMIT_MB`
+- [ ] When `VECTOR_STORE_BACKEND` resolves to a non-MongoDB backend, an unset or blank
+      `MONGODB_STORAGE_LIMIT_MB`
       does not make settings validation or server startup fail.
-- [ ] With a non-MongoDB `STORAGE_BACKEND`, an irrelevant malformed MongoDB limit does not
-      block startup; active-backend configuration is still validated normally.
-- [ ] With MongoDB active, valid `MONGODB_STORAGE_LIMIT_MB` retains its current behavior and
-      malformed numeric values still produce a clear validation error.
+- [ ] When `VECTOR_STORE_BACKEND` resolves to a non-MongoDB backend, an irrelevant malformed
+      MongoDB limit does not block startup; active-backend configuration is still validated
+      normally.
+- [ ] When MongoDB is the vector store, valid `MONGODB_STORAGE_LIMIT_MB` retains its current
+      behavior and malformed numeric values still produce a clear validation error, including
+      when run state uses another backend.
 - [ ] Regression coverage proves parity with `--postgres-local` and conflict behavior.
 - [ ] Regression coverage proves backend-specific validation behavior, including Postgres
-      settings construction without a MongoDB limit.
+      settings construction without a MongoDB limit and MongoDB vector-store behavior with
+      either MongoDB or split-store run state.
 - [ ] Shell lint and the repository's prescribed quality gates pass.
 
 ## Likely owners to extend
@@ -70,9 +76,10 @@ numeric validation and storage-limit behavior.
 
 1. Keep alias normalization at the launcher boundary and preserve the canonical
    `postgres-local` identity.
-2. Scope `MONGODB_STORAGE_LIMIT_MB` validation/use to the MongoDB backend. Ensure the
-   Compose-provided empty value is treated as absent for other backends; do not add a
-   MongoDB-specific default to Postgres setup.
+2. Scope `MONGODB_STORAGE_LIMIT_MB` validation/use to the MongoDB vector-store path. Ensure
+   the Compose-provided empty value is treated as absent when the vector store is another
+   backend; preserve validation when MongoDB is the vector store, including split-store
+   configurations. Do not add a MongoDB-specific default to Postgres setup.
 3. Add focused regression coverage for blank/unset and malformed values on non-MongoDB
    backends, plus existing MongoDB validation and alias parity.
 4. Update Postgres setup/troubleshooting guidance only if the existing workaround is

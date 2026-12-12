@@ -154,6 +154,8 @@ Optional raw Compose (same profile): `docker compose --profile postgres-local up
 
 `--supabase-local` is a command-line alias for `--postgres-local`; both launch local pgvector/Postgres and retain `storage_mode=postgres-local`. It does not start a local Supabase stack. Deprecated env alias (still works): `RAG_LOCAL_POSTGRES=1` → `--postgres-local`; compose profile `local-postgres` → `postgres-local`. The old `--postgres` / `-p` flags were removed — use `--postgres-local`.
 
+The MongoDB-only `MONGODB_STORAGE_LIMIT_MB` quota override is ignored unless MongoDB is the active vector store. An unset, blank, or malformed MongoDB limit therefore does not prevent Postgres startup; when MongoDB stores vectors, numeric validation remains active, including split-store configurations.
+
 ### Low-friction switching
 
 | From → To | Operator steps |
