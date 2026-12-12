@@ -43,7 +43,10 @@ _AOF_WARNING_TEMPLATE = (
 
 # Bytes per float32 vector element; meta-overhead per chunk key.
 _BYTES_PER_FLOAT32 = 4
-_BYTES_PER_CHUNK_OVERHEAD = 600  # TAG fields + key + overhead
+# DECISIONS #293 measured about 6.1 KB per stored key on one 384-dimension
+# Pell sweep. Add a 20% margin to that one-run observation; this remains a
+# calibration estimate, not a universal Redis memory guarantee.
+_BYTES_PER_CHUNK_OVERHEAD = 5_784
 
 
 class RedisPreflightError(ValueError):
@@ -111,6 +114,27 @@ def check_capacity(
                 available_mb=available_mb,
             )
         )
+
+
+def check_capacity_for_run(
+    client: Any,
+    *,
+    actual_chunks: int,
+    dims: int,
+    run_id: str,
+) -> None:
+    """Check actual run size and add run-specific context to capacity failures."""
+    try:
+        check_capacity(client, planned_vectors=actual_chunks, dims=dims)
+    except RedisPreflightError as exc:
+        memory_info = client.info("memory")
+        maxmemory = int(memory_info.get("maxmemory") or 0)
+        used_memory = int(memory_info.get("used_memory") or 0)
+        available_mb = max(0, maxmemory - used_memory) / (1024 * 1024)
+        raise RedisPreflightError(
+            f"Redis capacity guard rejected run {run_id}: {actual_chunks} chunks "
+            f"do not fit; available headroom: {available_mb:.1f} MB. {exc}"
+        ) from exc
 
 
 def warn_if_aof_disabled(client: Any) -> None:

@@ -446,7 +446,7 @@ Two independent axes select storage. Product names are **shorthand for the usual
 Someone says “I’m on Atlas” → ask: **cloud or Local?**
 Someone says “I’m on Supabase” → engine is Postgres cloud; local Postgres is `postgres-local`, not Supabase.
 
-Start flags: `./start-services.sh --mongodb-local|cloud` / `--postgres-local|cloud` / `--elasticsearch-local|cloud` / `--redis-local`. `--elasticsearch-local` also starts the run-state store (default `sqlite`, ADR-008; set `STORAGE_BACKEND=mongodb` or `STORAGE_BACKEND=postgres` to override). The old `--local` / `--postgres` flag aliases were removed. Env asymmetry: Elasticsearch needs `ELASTICSEARCH_CLOUD_URL` / `ELASTICSEARCH_LOCAL_URL` (and `ELASTICSEARCH_API_KEY` on a secured cloud). It never uses `MONGODB_ATLAS_CLOUD_URI` / `MONGODB_ATLAS_LOCAL_URI` or `POSTGRES_CLOUD_URL` / `POSTGRES_LOCAL_URL` for the vector lane.
+Start flags: `./start-services.sh --mongodb-local|cloud` / `--postgres-local|cloud` / `--elasticsearch-local|cloud` / `--redis-local`. `--supabase-local` is an alias for `--postgres-local`; both start the same local pgvector service and use `storage_mode=postgres-local`. It does not start the Supabase CLI/local Supabase stack. `--elasticsearch-local` also starts the run-state store (default `sqlite`, ADR-008; set `STORAGE_BACKEND=mongodb` or `STORAGE_BACKEND=postgres` to override). The old `--local` / `--postgres` flag aliases were removed. Env asymmetry: Elasticsearch needs `ELASTICSEARCH_CLOUD_URL` / `ELASTICSEARCH_LOCAL_URL` (and `ELASTICSEARCH_API_KEY` on a secured cloud). It never uses `MONGODB_ATLAS_CLOUD_URI` / `MONGODB_ATLAS_LOCAL_URI` or `POSTGRES_CLOUD_URL` / `POSTGRES_LOCAL_URL` for the vector lane.
 
 ### Split-store: `VECTOR_STORE_BACKEND` (Slice 49B)
 

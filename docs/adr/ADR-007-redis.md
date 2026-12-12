@@ -55,7 +55,7 @@ Add **Redis 8.0 (or Valkey + valkey-search)** as a **vector-only** adapter behin
 ### Neutral / Operational
 
 - **Code default is `sqlite` (ADR-008)**: `server/settings.py` defaults to `sqlite` for run state. Redis is opt-in via env vars or `--redis-local` flag. No planned flip of default.
-- **Sizing burden**: Unlike Elasticsearch (which fixes JVM heap once), Redis holds every vector in RAM. Operator must calculate `maxmemory` based on planned sweep size. Slice 52 PoC measured ~2.1 KB per 1024-dim vector in HNSW; typical sweep (36k vectors) needs ~95 MB + overhead.
+- **Sizing burden**: Unlike Elasticsearch (which fixes JVM heap once), Redis holds every vector in RAM. The initial Slice 52 PoC sizing was too low for the real sweep in DECISIONS #293: the 120-run Pell sweep stored 43,581 keys at about 6.1 KB/key and reached 254.35 MB. The current guard uses a provisional 5,784-byte per-key overhead plus float32 vector bytes, adding a 20% margin to that single 384-dimension observation. Treat it as calibration, not a universal guarantee; operators still need workload headroom and must monitor actual memory.
 - **Managed tier risk**: Redis Cloud free tier (40 MB) is severely limited — cannot host production sweeps. Recommendation: use self-hosted or paid managed tier.
 - **Eviction policy learning curve**: `volatile-lru` requires careful TTL management; naive configuration evicts vector keys silently. Slice 53 guards against this.
 
@@ -106,7 +106,7 @@ Add **Redis 8.0 (or Valkey + valkey-search)** as a **vector-only** adapter behin
 | BM25 text search | ✅ | ✅ | Both pass |
 | FT.HYBRID (native hybrid search) | ✅ | ✅ | Both pass |
 | Score conversion: `1 − d/2` = `(1+cos)/2` | ✅ | ✅ | Verified within 1e-6 tolerance |
-| Memory overhead (HNSW m=6) | ~2.1 KB/vector | ~2.1 KB/vector | Consistent across both |
+| Memory overhead (HNSW m=6) | ~2.1 KB/vector | ~2.1 KB/vector | Initial small PoC only; not representative of full sweep |
 | AOF persistence | ✅ | ✅ | Both supported |
 | Auth / TLS | ✅ | ✅ | Both pass |
 | TTL mutation risk (requires guard) | ⚠ | ⚠ | Slice 53 blocker: prevent EXPIRE on vectors |
@@ -117,7 +117,14 @@ Add **Redis 8.0 (or Valkey + valkey-search)** as a **vector-only** adapter behin
 |---------|--------|--------------|------|
 | 1k × 1024-dim (m=6) | 2.3 MB | ~2,300 | Sampled after FT.CREATE + HSET loop |
 | 10k × 1024-dim | 23.1 MB | ~2,310 | Linear scaling confirmed |
-| Extrapolated 36k (typical sweep) | ~83 MB | ~2,305 | + index overhead, metadata → ~95 MB minimum; local container capped at **256 MB** (ADR-007 remediation) |
+| Pell sweep (DECISIONS #293) | 43,581 keys / 254.35 MB | ~6.1 KB/key observed | One workload; headroom at submit and overhead breakdown were not captured |
+
+Slice 68 estimates each chunk as `dimensions × 4 + 5,784` bytes. The 5,784-byte
+overhead is the observed ~6.1 KB/key footprint at 384 dimensions with a 20%
+safety margin applied. Submit-time estimates are supplemented by an actual
+per-run check immediately before storage. This reduces the risk of late memory
+failures but cannot guarantee fit under workload or Redis allocator variation.
+Both checks retain the existing skip behavior when `maxmemory=0`.
 
 ### Licensing & IP
 

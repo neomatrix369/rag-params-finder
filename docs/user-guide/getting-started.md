@@ -57,6 +57,27 @@ uv pip install -e .
 cd frontend && npm install && cd ..
 ```
 
+In **Windows PowerShell**, create and activate the environment with:
+
+```powershell
+uv venv
+.venv\Scripts\Activate.ps1
+uv pip install -e .
+```
+
+The Docker startup scripts are Bash scripts; Windows users can run them from
+WSL 2 with Docker Desktop WSL integration enabled or from a Bash environment
+that can use Docker Desktop.
+
+This installs the `rag-params-finder` command into the active Python
+environment. Verify with `rag-params-finder version`. If the shell cannot find
+it, activate `.venv` again or invoke it directly:
+`.venv/bin/rag-params-finder version` (PowerShell:
+`.venv\Scripts\rag-params-finder.exe version`). A `uv` warning about
+hardlinks falling back to copies is informational; installation is still in
+progress unless the command exits with an error. See [QUICKSTART](../../QUICKSTART.md)
+for the Windows Docker Desktop folder-sharing note and install troubleshooting.
+
 ---
 
 ## ⚙️ Configure
@@ -146,6 +167,11 @@ cd frontend && npm run dev
 ### Option B — Docker (one command)
 
 Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/) and `uv pip install -e .` on the host for the CLI.
+
+On Windows, if Docker reports that a mounted folder is unavailable, grant
+Docker Desktop access to the repository folder in its file-sharing settings.
+See [QUICKSTART](../../QUICKSTART.md) for the steps and Docker's
+[mount troubleshooting guide](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/#using-mounted-volumes-and-getting-runtime-errors-indicating-an-application-file-is-not-found-access-to-a-volume-mount-is-denied-or-a-service-cannot-start).
 
 ```bash
 ./start-services.sh              # Atlas cloud URI from .env (Mongo default)

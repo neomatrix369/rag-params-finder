@@ -102,6 +102,77 @@ class TestVectorStoreBackendDefaultShould:
         assert loaded.vector_store_backend == storage_backend
 
 
+class TestMongoStorageLimitScopeShould:
+    """Scenario: MongoDB quota validation applies only when MongoDB stores vectors."""
+
+    @pytest.mark.parametrize("value", [None, "", "not-a-number"])
+    def test_given_non_mongodb_vector_store_when_mongo_limit_is_unused_then_ignored(
+        self, value: str | None
+    ) -> None:
+        """
+        Scenario: An inactive MongoDB limit cannot block another vector store.
+        Slice: 70
+
+        Given Postgres is the active vector store and the MongoDB-only limit is absent,
+        blank, or malformed,
+        When settings load,
+        Then the setting resolves to its neutral default without a validation error.
+        """
+        ### Given / When
+        kwargs = {} if value is None else {"mongodb_storage_limit_mb": value}
+        loaded = Settings(
+            _env_file=None,
+            storage_backend="postgres",
+            vector_store_backend="postgres",
+            **kwargs,
+        )
+
+        ### Then
+        assert loaded.mongodb_storage_limit_mb == 0.0
+
+    def test_given_mongodb_vector_store_in_split_mode_when_limit_is_valid_then_preserved(
+        self,
+    ) -> None:
+        """
+        Scenario: MongoDB quota overrides remain active for a split-store vector lane.
+        Slice: 70
+
+        Given SQLite stores run state, MongoDB stores vectors, and a numeric quota override,
+        When settings load,
+        Then the override remains available to the Atlas quota resolver.
+        """
+        ### Given / When
+        loaded = Settings(
+            _env_file=None,
+            storage_backend="sqlite",
+            vector_store_backend="mongodb",
+            mongodb_storage_limit_mb="512",
+        )
+
+        ### Then
+        assert loaded.mongodb_storage_limit_mb == 512.0
+
+    def test_given_mongodb_vector_store_when_limit_is_malformed_then_validation_fails(
+        self,
+    ) -> None:
+        """
+        Scenario: MongoDB quota validation is retained when MongoDB stores vectors.
+        Slice: 70
+
+        Given MongoDB is the active vector store and its quota override is malformed,
+        When settings load,
+        Then Pydantic reports the invalid numeric value.
+        """
+        ### Given / When / Then
+        with pytest.raises(ValidationError, match="mongodb_storage_limit_mb"):
+            Settings(
+                _env_file=None,
+                storage_backend="sqlite",
+                vector_store_backend="mongodb",
+                mongodb_storage_limit_mb="not-a-number",
+            )
+
+
 class TestVectorStoreBackendLockShould:
     """Scenario: pairing rule (ii) (Slice 49B, DECISIONS #241).
 

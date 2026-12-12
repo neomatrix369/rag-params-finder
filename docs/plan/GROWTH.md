@@ -129,3 +129,8 @@ Full list: [`invariants.md`](invariants.md).
   - **Determinism guard**: `deterministicNumbers.guard.test.ts` now covers all new pure modules and the new screens.
 - **L1/L2 impact**: frontend only (all four sub-streams). No server, store or API change; "combination" vocabulary retired.
 - **Data-Flow**: `sweep_plan` (API) -> `explorerPlan` -> `FormulaLine` / `InfoTip`; pure label functions -> `InfoTip.explain`; `duplicates_collapsed` -> `CompareScreen` tip.
+
+### 2026-12-12 — Slice 68: Redis per-run capacity guard
+- **Delta**: Redis capacity protection checks a conservative submit-time estimate and actual chunk count immediately before storage; the estimate is calibrated and documented as workload-specific.
+- **L1/L2 impact**: API preflight, pipeline, and Redis storage boundary only. No schema or data-flow changes; run failure follows the existing `on_error` policy.
+- **Data-Flow**: submit estimate -> chunk run -> actual capacity check -> store chunks or fail the run before storage.

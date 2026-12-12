@@ -85,6 +85,25 @@ C4Container
 
 ## 🔀 Data Flow
 
+### Slice 69 feasibility boundary (discovery only)
+
+Live code places the integration seam at `VectorStore.retriever()` → `RetrieverBackend.search()`; `get_storage_backend()` independently owns experiment/run state. A graph experiment should first be prototyped as a **separate experiment target** behind a retriever adapter, leaving vector-store writes and run-state ownership unchanged. A sidecar may be evaluated only if a real query needs graph expansion alongside vector results. Replacing `VectorStore` or making TuringDB the default is unsupported by current evidence.
+
+```mermaid
+flowchart LR
+    RAW[Public or de-identified raw files] --> PREP[Offline preparation and normalization]
+    PREP --> CAND[RAGAS candidate generation; freeze artifacts]
+    CAND --> REVIEW[Human adjudication with rubric]
+    REVIEW --> GOLD[Versioned golden set + manifest]
+    GOLD --> EVAL[Held-out comparison: existing vector path vs graph prototype]
+    EVAL --> REPORT[Quality, latency, resource and operations report]
+    MODAL[Modal: optional offline compute] -. isolated job; credentials + artifact controls unverified .-> PREP
+    EVAL -->|query-time only if later accepted| RETR[RetrieverBackend adapter]
+    RETR --> TDB[TuringDB prototype]
+```
+
+This flow is a proposed boundary, not an implemented path. Modal connectivity, region, retention/deletion, persistent artifact behavior, and recovery must be verified in a small owner-approved trial before any deployment decision. Keep secrets outside manifests and artifacts. Slice 60 owns retrieval-quality metric implementation; Slice 69 defines only the comparison contract.
+
 ```mermaid
 flowchart TD
     CLI["CLI — submit YAML"] -->|POST /experiments| SRV["FastAPI server"]
@@ -240,6 +259,13 @@ See per-backend setup guides for detail: [mongodb-setup.md](../user-guide/mongod
 [postgres-setup.md](../user-guide/postgres-setup.md),
 [elasticsearch-setup.md](../user-guide/elasticsearch-setup.md),
 [redis-setup.md](../user-guide/redis-setup.md).
+
+The Redis adapter performs a submit-time capacity estimate and a second actual
+chunk-count check immediately before each run is written. The estimate is
+calibrated from one observed workload and is not a universal memory guarantee;
+see [Redis sizing](../user-guide/redis-setup.md#sizing). The launcher flag
+`--supabase-local` is an alias for `--postgres-local` and keeps the same local
+Postgres service and `postgres-local` storage identity.
 
 </details>
 
@@ -485,6 +511,8 @@ Provider flows explicitly through `RunParams` → `orchestrator` → `embedder_f
 ---
 
 ## 🧩 Storage Ports (C4 Component)
+
+> Refactor record: the `StorageBackend` port is now composed from narrow protocols. See [`rpp-refactor-l1-l6.md`](rpp-refactor-l1-l6.md).
 
 Two ports split run state from vector data (Slice 49A, DECISIONS #240): `StorageBackend`
 owns experiments/runs/results CRUD + boot reconciliation; `VectorStore` owns chunk

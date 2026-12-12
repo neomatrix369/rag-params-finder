@@ -4,7 +4,8 @@ Tests for server.db.redis.preflight.
 Author: swami
 Created: 2026-09-30
 Scope: check_query_engine (FT._LIST presence), check_eviction_policy (allkeys-* rejection),
-       check_capacity (unlimited / sufficient / insufficient), warn_if_aof_disabled (warning),
+       check_capacity (unlimited / sufficient / insufficient),
+       check_capacity_for_run (actual chunk count + diagnostics), warn_if_aof_disabled (warning),
        run_all_preflight (full chain).
 """
 
@@ -17,6 +18,7 @@ import pytest
 from server.db.redis.preflight import (
     RedisPreflightError,
     check_capacity,
+    check_capacity_for_run,
     check_eviction_policy,
     check_query_engine,
     run_all_preflight,
@@ -215,6 +217,80 @@ class TestCheckCapacityShould:
 
         ### When / Then
         check_capacity(client, planned_vectors=100, dims=384)
+
+
+class TestCheckCapacityForRunShould:
+    def test_given_calibrated_load_when_capacity_is_one_byte_short_then_reject(self) -> None:
+        """
+        Scenario: One 384-dimension chunk uses the calibrated estimate plus safety margin.
+        Slice: 68
+
+        Given 100 chunks and one byte less than their conservative estimate,
+        When check_capacity_for_run() runs,
+        Then RedisPreflightError is raised before storage.
+        """
+        ### Given
+        estimated_chunk_bytes = 7_320
+        planned_chunks = 100
+        client = _client_with_memory_info(
+            maxmemory=estimated_chunk_bytes * planned_chunks - 1,
+            used_memory=0,
+        )
+
+        ### When / Then
+        with pytest.raises(RedisPreflightError, match="Insufficient Redis memory"):
+            check_capacity_for_run(
+                client,
+                actual_chunks=planned_chunks,
+                dims=384,
+                run_id="run-low-headroom",
+            )
+
+    def test_given_oversized_run_when_capacity_checked_then_message_names_run_chunks_and_headroom(
+        self,
+    ) -> None:
+        """
+        Scenario: A real chunk-count capacity failure identifies the run and available memory.
+        Slice: 68
+
+        Given Redis headroom is below the actual run's chunk requirement,
+        When the per-run check runs,
+        Then the error names the run, actual chunk count, and available headroom.
+        """
+        ### Given
+        client = _client_with_memory_info(maxmemory=100_000, used_memory=0)
+
+        ### When / Then
+        with pytest.raises(
+            RedisPreflightError,
+            match=r"run-low-headroom.*100 chunks.*available",
+        ):
+            check_capacity_for_run(
+                client,
+                actual_chunks=100,
+                dims=384,
+                run_id="run-low-headroom",
+            )
+
+    def test_given_unlimited_redis_when_run_capacity_checked_then_skip_check(self) -> None:
+        """
+        Scenario: Per-run capacity checking preserves unlimited Redis behavior.
+        Slice: 68
+
+        Given maxmemory is zero,
+        When the actual run capacity is checked,
+        Then no capacity error is raised.
+        """
+        ### Given
+        client = _client_with_memory_info(maxmemory=0, used_memory=0)
+
+        ### When / Then
+        check_capacity_for_run(
+            client,
+            actual_chunks=1_000_000,
+            dims=1024,
+            run_id="run-unlimited",
+        )
 
 
 class TestWarnIfAofDisabledShould:

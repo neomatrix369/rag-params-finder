@@ -76,11 +76,11 @@ One YAML. N experiments. Evidence-based decision. Ship the right config first.
 | Persona | Start here | What you will do |
 |---------|------------|------------------|
 | **New user — cloud accounts** | [MongoDB Setup](docs/user-guide/mongodb-setup.md) | Atlas + optional Voyage, then [QUICKSTART](QUICKSTART.md) |
-| **New user — Postgres (local or Supabase-hosted)** | [Postgres Setup](docs/user-guide/postgres-setup.md) | `./start-services.sh --postgres-local` + `configs/supabase/example-unified-retrievers.yaml` |
+| **New user — Postgres (local or Supabase-hosted)** | [Postgres Setup](docs/user-guide/postgres-setup.md) | `./start-services.sh --postgres-local` (or alias `--supabase-local`) + `configs/supabase/example-unified-retrievers.yaml` |
 | **New user — Elasticsearch (vector-only)** | [Elasticsearch Setup](docs/user-guide/elasticsearch-setup.md) | `./start-services.sh --elasticsearch-local` + `configs/elasticsearch/example-local.yaml` |
 | **New user — Redis (vector-only)** | [Redis Setup](docs/user-guide/redis-setup.md) | `./start-services.sh --redis-local` + `configs/redis/example-local.yaml` |
 | **New user — DoubleWord (batch embeddings)** | [DoubleWord Setup](docs/user-guide/doubleword-setup.md) | `DOUBLEWORD_API_KEY` in `.env` + `configs/mongodb/example-doubleword.yaml` (async batch API) |
-| **New user — first sweep** | [QUICKSTART](QUICKSTART.md) | Install, run server + CLI, open dashboard |
+| **New user — first sweep** | [QUICKSTART](QUICKSTART.md) | Install the CLI, start services, then run `rag-params-finder run --config configs/mongodb/example-local.yaml` |
 | **Operator — config & CLI** | [Configuration Reference](docs/user-guide/configuration.md) | YAML sweeps, env vars, `rag-params-finder` commands |
 | **Operator — dashboard** | [Dashboard Guide](docs/user-guide/dashboard-guide.md) | Live phases, Search Explorer, experiment controls |
 | **Operator — fixing errors** | [Troubleshooting](docs/user-guide/troubleshooting.md) | Indexes, Voyage limits, Docker, Postgres, storage quota |
@@ -122,7 +122,19 @@ Uses [SIE](docs/user-guide/sie-setup.md) open-source embeddings — BGE-M3 and S
 
 ## 🚀 Quick Start
 
-See **[QUICKSTART.md](QUICKSTART.md)** for install, `.env`, server, dashboard, and first sweep commands (including optional Docker).
+For a first MongoDB Local sweep, run these Bash commands from the repository root. This installs the CLI into a virtual environment, starts the Docker stack, and submits a sample sweep:
+
+```bash
+uv venv
+source .venv/bin/activate
+uv pip install -e .
+cp .env.example .env
+./start-services.sh --mongodb-local
+export MONGODB_ATLAS_LOCAL_URI="mongodb://localhost:27017/rag_params_finder?directConnection=true"
+rag-params-finder run --config configs/mongodb/example-local.yaml
+```
+
+The first Docker start downloads images and builds dependency layers. It can take several minutes (or longer on a slow connection); allow at least **3 GB of free Docker disk space** for the images and build layers. Later starts reuse cached layers. See **[QUICKSTART.md](QUICKSTART.md)** for other backends and setup details.
 
 ---
 

@@ -125,7 +125,7 @@ def _is_store_literal(node: ast.expr) -> str | None:
 def _literal_set_members(node: ast.expr) -> list[str]:
     """Store-name literals found inside a set/tuple/list/dict-keys container."""
     elements: list[ast.expr] = []
-    if isinstance(node, (ast.Set, ast.List, ast.Tuple)):
+    if isinstance(node, ast.Set | ast.List | ast.Tuple):
         elements = list(node.elts)
     elif isinstance(node, ast.Dict):
         elements = [k for k in node.keys if k is not None]
@@ -143,13 +143,13 @@ def _describe_compare(node: ast.Compare) -> str | None:
     ops = node.ops
 
     for op, left, right in zip(ops, operands, operands[1:]):
-        if isinstance(op, (ast.Eq, ast.NotEq)):
+        if isinstance(op, ast.Eq | ast.NotEq):
             op_str = "==" if isinstance(op, ast.Eq) else "!="
             left_lit = _is_store_literal(left)
             right_lit = _is_store_literal(right)
             if left_lit or right_lit:
                 return f"{op_str} comparison against store literal {left_lit or right_lit!r}"
-        elif isinstance(op, (ast.In, ast.NotIn)):
+        elif isinstance(op, ast.In | ast.NotIn):
             op_str = "in" if isinstance(op, ast.In) else "not in"
             members = _literal_set_members(right)
             single = _is_store_literal(right)
