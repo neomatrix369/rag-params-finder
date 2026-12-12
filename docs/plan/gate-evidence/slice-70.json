@@ -1,0 +1,123 @@
+{
+  "slice": 70,
+  "slice_name": "Supabase-local launcher alias and MongoDB setting isolation",
+  "branch": "slice/70-supabase-local-alias-closeout",
+  "gate_status": "PENDING_VERIFICATION",
+  "verified_at": "2026-12-12",
+  "note": "Implementation commits dc84658 and e2a956e are already on main. Focused and full test suites pass, but formal closeout is blocked by unresolved Python dependency findings and HIGH/CRITICAL Trivy findings; do not transition to PASSED.",
+  "coverage_pct": 77.8,
+  "branch_pct": 66.61,
+  "coverage_target": 70,
+  "branch_target": 59,
+  "complexity_tool": "xenon",
+  "complexity_ceiling": "E/C/C",
+  "complexity_passed": true,
+  "complexity_note": "The repository's locked baseline is E/C/C per docs/plan/DECISION-OWNERSHIP.md; the quality-gates script passed this ceiling.",
+  "coverage_scope": "Backend aggregate only; slice-owned-file line coverage was not isolated.",
+  "branch_scope": "Backend aggregate only; slice-owned-file branch coverage was not isolated.",
+  "implementation_commits": [
+    "dc84658 feat(storage): guard Redis runs and alias local Supabase mode",
+    "e2a956e fix(config): ignore MongoDB quota outside its vector store"
+  ],
+  "acceptance": {
+    "alias_mode_and_compose_parity": "PASS by shared path — tests/server/db/test_storage_mode_resolve.py verifies canonical postgres-local resolution; the unchanged downstream launcher selects the same Compose profile. No live Compose startup was run.",
+    "explicit_selector_and_conflicts": "PASS — covered by tests/server/db/test_storage_mode_resolve.py",
+    "help_and_operator_docs": "PASS — focused CLI-help assertion and Postgres setup documentation; no Docker-backed startup was attempted",
+    "non_mongodb_missing_blank_and_malformed_limit": "PASS — covered by tests/server/test_vector_store_backend_setting.py",
+    "mongodb_limit_validation_including_split_store": "PASS — covered by tests/server/test_vector_store_backend_setting.py",
+    "full_quality_gates": "BLOCKED — quality-gates.sh reached pip-audit and stopped on 33 known vulnerabilities, with 15 ignored in 2 packages"
+  },
+  "quality_gates": {
+    "command": "./scripts/ci/quality-gates.sh",
+    "exit_code": 1,
+    "repo_lint": "PASS — shellcheck, actionlint, markdownlint",
+    "ruff": "PASS",
+    "ruff_format": "PASS — 444 files already formatted",
+    "mypy": "PASS — no issues in 146 source files",
+    "bandit": "PASS — medium+ gate; existing B108/B608 nosec warnings only",
+    "xenon": "PASS — project E/C/C ceiling",
+    "vulture": "PASS — 80% confidence gate",
+    "backend_tests": {
+      "passed": 1353,
+      "skipped": 7,
+      "coverage_pct": 77.8,
+      "coverage_floors_pct": {
+        "statements": 80.41,
+        "branches": 66.61,
+        "lines": 80.41
+      },
+      "required_floors_pct": {
+        "statements": 72,
+        "branches": 59,
+        "lines": 72
+      }
+    },
+    "pip_audit": {
+      "status": "FAIL",
+      "findings": 33,
+      "ignored": 15,
+      "unresolved_packages": [
+        "filelock 4.2.9",
+        "orjson 3.11.8"
+      ]
+    },
+    "frontend": {
+      "tests_passed": 743,
+      "test_files_passed": 59,
+      "coverage_pct": {
+        "statements": 97.06,
+        "branches": 93.26,
+        "functions": 98.43,
+        "lines": 98.26
+      },
+      "required_floors_pct": {
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      },
+      "lint": "PASS",
+      "typecheck": "PASS",
+      "build": "PASS — Vite bundle-size warning only",
+      "production_npm_audit": "PASS — 0 vulnerabilities"
+    }
+  },
+  "security_scan": {
+    "command": "bash scripts/security-scan.sh",
+    "exit_code": 1,
+    "semgrep": "PASS",
+    "osv_scanner": "FAIL — 38 known vulnerabilities across 5 packages and 2 ecosystems, after 19 policy-filtered findings",
+    "trivy": {
+      "status": "FAIL",
+      "findings": [
+        "sentence-transformers 3.4.1 — CVE-2026-68770 — CRITICAL; fix 5.6.0",
+        "transformers 4.57.6 — CVE-2026-80047 — HIGH; no fixed version listed"
+      ]
+    },
+    "trufflehog": "PASS — 0 verified secrets",
+    "meterian": "SKIPPED — METERIAN_API_TOKEN unavailable"
+  },
+  "review": {
+    "verdict": "APPROVED",
+    "reviewer": "Independent reviewer applying nWave criteria",
+    "note": "The nw-solution-architect-reviewer role could not start because its fixed Haiku model is unsupported on this account."
+  },
+  "gate_validator": {
+    "verdict": "BLOCKED",
+    "unmet_conditions": [
+      "Slice-scoped line and branch coverage were not isolated from aggregate backend coverage.",
+      "The generic validator requests complexity grade A, which conflicts with the project's locked E/C/C ceiling; no ceiling change was made.",
+      "Security and dependency audits report unresolved findings.",
+      "A mechanical AT-completeness taxonomy/checklist verdict was not produced.",
+      "The named nw-solution-architect-reviewer role could not start; an independent nWave-style reviewer approved instead."
+    ]
+  },
+  "runtime_smoke": {
+    "status": "NOT_COMPLETED",
+    "note": "Attempted ./start-services.sh --supabase-local --help; it emitted only the .env creation message and exited before any service startup was observed. The generated placeholder .env was removed. Resolver and settings behavior are covered by focused tests."
+  },
+  "deferred": [
+    "Resolve unwaived filelock and orjson dependency findings.",
+    "Handle sentence-transformers 5.6.0 major upgrade in its dedicated slice; the current project compatibility cap is documented in scripts/ci/pip-audit.sh."
+  ]
+}

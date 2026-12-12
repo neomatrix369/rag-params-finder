@@ -12,6 +12,9 @@
 # Run push stage only:     pre-commit run pre-push-gates --hook-stage pre-push
 # Run fast hook stack on commit by default; pre-push hooks are explicit.
 default_stages: [pre-commit]
+# Use the repo-managed Node version instead of nodeenv's moving "latest" alias.
+default_language_version:
+  node: system
 # Full gates (before PR):  ./scripts/ci/quality-gates.sh
 # Full + hygiene sweep:    ./scripts/ci/quality-gates.sh --full
 
