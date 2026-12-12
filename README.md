@@ -122,11 +122,11 @@ Uses [SIE](docs/user-guide/sie-setup.md) open-source embeddings — BGE-M3 and S
 
 ## 🚀 Quick Start
 
-For a first MongoDB Local sweep, run these commands from the repository root. This installs the CLI into a virtual environment, starts the Docker stack, and submits a sample sweep:
+For a first MongoDB Local sweep, run these Bash commands from the repository root. This installs the CLI into a virtual environment, starts the Docker stack, and submits a sample sweep:
 
 ```bash
 uv venv
-source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
+source .venv/bin/activate
 uv pip install -e .
 cp .env.example .env
 ./start-services.sh --mongodb-local

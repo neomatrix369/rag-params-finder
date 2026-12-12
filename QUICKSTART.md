@@ -204,7 +204,7 @@ Before starting the stack, create and activate a Python virtual environment, the
 
 ```bash
 uv venv
-source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
+source .venv/bin/activate
 uv pip install -e .
 ```
 
