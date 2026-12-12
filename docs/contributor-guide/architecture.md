@@ -85,6 +85,25 @@ C4Container
 
 ## 🔀 Data Flow
 
+### Slice 69 feasibility boundary (discovery only)
+
+Live code places the integration seam at `VectorStore.retriever()` → `RetrieverBackend.search()`; `get_storage_backend()` independently owns experiment/run state. A graph experiment should first be prototyped as a **separate experiment target** behind a retriever adapter, leaving vector-store writes and run-state ownership unchanged. A sidecar may be evaluated only if a real query needs graph expansion alongside vector results. Replacing `VectorStore` or making TuringDB the default is unsupported by current evidence.
+
+```mermaid
+flowchart LR
+    RAW[Public or de-identified raw files] --> PREP[Offline preparation and normalization]
+    PREP --> CAND[RAGAS candidate generation; freeze artifacts]
+    CAND --> REVIEW[Human adjudication with rubric]
+    REVIEW --> GOLD[Versioned golden set + manifest]
+    GOLD --> EVAL[Held-out comparison: existing vector path vs graph prototype]
+    EVAL --> REPORT[Quality, latency, resource and operations report]
+    MODAL[Modal: optional offline compute] -. isolated job; credentials + artifact controls unverified .-> PREP
+    EVAL -->|query-time only if later accepted| RETR[RetrieverBackend adapter]
+    RETR --> TDB[TuringDB prototype]
+```
+
+This flow is a proposed boundary, not an implemented path. Modal connectivity, region, retention/deletion, persistent artifact behavior, and recovery must be verified in a small owner-approved trial before any deployment decision. Keep secrets outside manifests and artifacts. Slice 60 owns retrieval-quality metric implementation; Slice 69 defines only the comparison contract.
+
 ```mermaid
 flowchart TD
     CLI["CLI — submit YAML"] -->|POST /experiments| SRV["FastAPI server"]
