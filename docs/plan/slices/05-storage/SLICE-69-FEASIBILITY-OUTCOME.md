@@ -2,15 +2,27 @@
 
 ## Decision
 
-**NEEDS-INPUT.** No graph or Modal implementation slice is ready. The repository has no supplied TuringDB study guide, representative raw dataset, or record of the prior manual RAGAS adjudication workflow. Slice 56 independently records that RAGAS code was not supplied and its golden-master work was blocked. No owner-approved quality thresholds are present. These omissions prevent a representative end-to-end dataset trial and a fair graph/vector comparison.
+**PARTIAL — operational trial pending.** The owner approved the existing Federal Loan corpus
+under `input_data/` and identified `configs/questions.example.json` as the existing golden
+query set for running experiments. A new zip and a new golden dataset are not required for
+this slice. Its focus tags are not judged relevance labels, so Slice 69 makes no quality or
+ranking claim. The comparison/metrics slice owns held-out evaluation and any thresholds.
 
-| Required input | Evidence checked | Owner | Next action |
-|---|---|---|---|
-| Raw representative public/de-identified dataset, license, provenance and schema | No local TuringDB/raw dataset artifacts found; Slice 69 names it as pending input | Product/data owner | Supply a small approved sample and license/provenance details |
-| Previous RAGAS candidate generation and manual review procedure/artifacts | Slice 56 says no RAGAS code/dependency is in repo and `<RAGAS_CODE_PATH>` is required | Product/data owner | Supply workflow/code plus exact adjudication steps and existing candidate/accepted examples |
-| TuringDB study guide and walkthrough claims | Not present locally; references are listed in the slice spec | Product/research owner | Provide study guide and extract claims/use cases from linked walkthrough/material |
-| Pre-trial acceptance thresholds | No owner-approved thresholds recorded in spec or project decisions | Human owner | Set dataset-quality and retrieval-comparison thresholds before candidate generation |
-| Modal deployment/data constraints | No deployment trial or account-specific evidence in repo | Platform/data owner | Approve public/de-identified trial and verify connectivity, region, retention, artifact persistence, costs and recovery |
+The owner reports that the RAGAS workflow and TuringDB study guide were supplied/are in the
+codebase. I could not locate executable RAGAS code or the study guide in this checkout,
+workspace attachment list, or accessible Pages. Their implementation and source review are
+deferred for a later owner discussion; neither blocks the operational experiment under the
+updated scope. Use current official TuringDB documentation for API/setup claims and record the
+owner-supplied materials as uninspected until their paths are available. No TuringDB or Modal
+run has yet been verified, so no implementation slice is ready.
+
+| Input or decision | Evidence checked | Status / next action |
+|---|---|---|
+| Representative corpus and query set | `input_data/` contains Federal Loan PDFs/Markdown; `configs/questions.example.json` is the existing query set; owner approved use in this feasibility run | Available. Record source/license details where available and input hashes in the run manifest |
+| New zip / new golden dataset | Owner confirmed neither is needed; existing corpus and question set are sufficient to run experiments | Not a blocker |
+| RAGAS workflow and TuringDB study guide | Owner reports both supplied/available; neither found in the current checkout, attachment list, or accessible Pages | Deferred for a later owner discussion; not an entry gate. Use official docs for verified TuringDB API/setup facts |
+| Quality thresholds / judged comparison | Owner assigned comparison criteria to the comparison/metrics slice | Not a Slice 69 gate; no numeric thresholds are inferred |
+| Modal account and deployment/data constraints | Modal CLI is installed; no live trial evidence collected yet | Trial must record connectivity, region, retention, artifact persistence, cost, retries, and recovery; report a specific blocker if the live environment is unavailable |
 
 ## Verified current architecture
 
@@ -28,13 +40,13 @@
 
 All options must keep `get_storage_backend()` responsible for experiment/run state. None authorizes adding a new supported backend or changing defaults in this discovery slice.
 
-## Data workflow and golden record contract
+## Operational experiment input contract
 
-Once inputs arrive: inventory and license check → deterministic parse/normalize → stable document IDs and corpus hash → define held-out split → generate RAGAS candidates on development data only → freeze candidate artifact and manifest → human review with versioned rubric → publish accepted/rejected/unresolved records and final hash → compare vector and graph using the identical held-out corpus and queries.
+Use the existing corpus and query set: inventory → record provenance/license where available and hashes → run the existing vector experiment and TuringDB principle test with the same inputs → preserve separate configurations and outputs for the later comparison slice. Do not generate a new golden set or treat `focus` labels as relevance judgments in Slice 69.
 
-The manifest should capture source and output hashes, licenses, parser/normalizer/RAGAS versions, model/provider, prompts, config/seeds where supported, stable IDs, and candidate artifact hash. Do not store credentials. A golden record should retain source/document ID, query, expected answer, evidence spans, expected entities/relations where applicable, labels, reviewer and timestamp, rubric version, decision, reason, edits, and disagreement/resolution status. Generated judgments remain candidates until adjudicated.
+The run manifest should capture source and output hashes, available licenses/provenance, parser/normalizer versions, model/provider and prompt details if used, graph/index configuration, and stable document/query IDs. Do not store credentials. Golden-set generation, RAGAS adjudication, and record-level relevance labels are outside this slice.
 
-Held-out queries, answers, labels and source annotations must not enter either index or candidate-generation examples. The owner must set acceptance thresholds before generation; none are inferred here.
+Held-out split design and quality thresholds belong to the comparison/metrics slice. Slice 69 only establishes whether both experiment paths can run with the selected corpus and query set.
 
 ## Modal boundary
 
@@ -42,7 +54,7 @@ Modal is only a candidate for offline preparation/evaluation in this discovery. 
 
 ## Comparison and metrics
 
-The trial must record dataset/corpus hash, held-out query IDs, identical index corpus, graph construction configuration, top-k, warm/cold latency method, resource use, and manual relevance adjudication. Compare judged precision/recall or nDCG only after owner-approved labels/thresholds exist; record graph traversal coverage and operational effort separately. Similarity scores and retrieved locations are not relevance judgments. Heatmaps may show rank/score or chunk location, clearly labeled as retrieval signals; they must not say “correct” or “hit” absent judged ground truth.
+The operational trial records corpus/query hashes, graph construction and vector configurations, top-k, warm/cold latency method, resource use, and any run failures. Quality comparison, held-out query selection, and relevance metrics are owned by the comparison/metrics slice. Similarity scores and retrieved locations are not relevance judgments.
 
 Slice 60 owns implementing retrieval-quality metrics. Slice 69 should hand it metric definitions, sample/label contract and instrumentation requirements only; it must not add metrics or dashboard heatmaps.
 
@@ -51,19 +63,21 @@ Slice 60 owns implementing retrieval-quality metrics. Slice 69 should hand it me
 | Source | Classification | Supports | Limitation |
 |---|---|---|---|
 | Live `server/db/ports/vector_store.py`, `retriever_backend.py`, `store_factory.py` | Repository evidence | Existing adapter/retriever/run-state boundaries | Does not prove TuringDB compatibility |
-| `SLICE-56-MEETUP-DEMO-KIT.md` | Repository evidence | RAGAS code absent; golden master deferred pending supplied code path | Does not supply the missing workflow |
+| `configs/questions.example.json` and `input_data/` | Repository evidence; corpus/query set owner approved | Existing experiment inputs | Query focus tags are not relevance judgments |
+| `SLICE-56-MEETUP-DEMO-KIT.md` | Repository evidence | Prior note says no RAGAS code/dependency was supplied in that slice | Owner now reports RAGAS workflow exists; current checkout search did not locate executable code |
 | TuringDB GraphRAG repository and AskAlan, named in Slice 69 | Example | Candidate principles/patterns to inspect | Not benchmark or fit evidence for this app |
-| TuringDB study guide, named in Slice 69 | Required research input | Intended concepts and constraints | Attachment not present in worktree; unverified |
+| TuringDB study guide, owner-reported supplied | Owner-reported input | Intended concepts and constraints | Not found in current checkout or chat attachments; claims remain unverified |
+| [Official TuringDB documentation](https://docs.turingdb.ai/) | Current public documentation | SDK/setup and query/API facts | Does not prove fit with this workload; verify in the trial |
 | [Use-case walkthrough](https://studio.youtube.com/video/9F8gl67DDGM/edit) | User-provided evidence | Intended pain points/workflows | Not inspected in this worktree; claims unverified |
 | [Supporting material](https://drive.google.com/file/d/1indo9Emnht_5kgB6ghgrNGa2KIxq29rv/view?usp=sharing) | User-provided evidence | Intended use cases/context | Not inspected in this worktree; claims unverified |
 | AIE7 heatmap example, named in Slice 69 | Example | Visualization inspiration | No evidence for relevance semantics here |
 
-## Follow-up sequencing if inputs and thresholds support GO
+## Follow-up sequencing after operational trial
 
-1. Data preparation and adjudication pipeline with frozen, versioned golden set.
-2. Reproducible small graph principle benchmark against existing vector retrieval.
-3. Modal offline job trial only if measured local/hosted compute needs justify it.
-4. Separate decision on graph experiment target/adapter and operational deployment.
-5. Slice 60 follow-up for accepted metric instrumentation and visualization, with its own scope and gates.
+1. Run the existing vector experiment and a small graph principle test with the approved corpus/query set.
+2. Run a bounded Modal offline job if the account/runtime is available; otherwise record the exact blocker.
+3. Hand corpus, query IDs, and run artifacts to the comparison/metrics slice for quality evaluation.
+4. Discuss whether to locate or implement the RAGAS workflow and study guide in a later scoped effort.
+5. Decide separately whether to create an implementation slice for a graph experiment target/adapter and operational deployment.
 
 These are proposed sequencing steps, not approved implementation work. Human owner acceptance of the evidence and GO decision remains required.
