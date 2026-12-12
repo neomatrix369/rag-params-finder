@@ -122,15 +122,19 @@ Uses [SIE](docs/user-guide/sie-setup.md) open-source embeddings — BGE-M3 and S
 
 ## 🚀 Quick Start
 
-See **[QUICKSTART.md](QUICKSTART.md)** for install, `.env`, server, dashboard, and first sweep commands (including optional Docker).
-
-The first MongoDB Local sweep command is:
+For a first MongoDB Local sweep, run these commands from the repository root. This installs the CLI into a virtual environment, starts the Docker stack, and submits a sample sweep:
 
 ```bash
+uv venv
+source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
+uv pip install -e .
+cp .env.example .env
+./start-services.sh --mongodb-local
+export MONGODB_ATLAS_LOCAL_URI="mongodb://localhost:27017/rag_params_finder?directConnection=true"
 rag-params-finder run --config configs/mongodb/example-local.yaml
 ```
 
-Install the CLI and start the services first; the [Quickstart](QUICKSTART.md#install) shows the steps.
+The first Docker start downloads images and builds dependency layers. It can take several minutes (or longer on a slow connection); allow at least **3 GB of free Docker disk space** for the images and build layers. Later starts reuse cached layers. See **[QUICKSTART.md](QUICKSTART.md)** for other backends and setup details.
 
 ---
 
