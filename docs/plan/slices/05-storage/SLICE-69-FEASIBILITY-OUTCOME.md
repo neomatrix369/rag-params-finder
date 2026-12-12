@@ -20,6 +20,14 @@
 - Therefore, the lowest-risk future experiment is a **separate graph experiment target** behind an adapter implementing the retriever contract, with experiment identity/configuration kept explicit. An optional sidecar is a later alternative only if a demonstrated query needs combined vector + graph evidence. A graph-only experiment target should be compared before any adapter is added to the supported backend registry.
 - Rejected for now: replacing vector stores, changing defaults, or embedding TuringDB in the run-state contract. There is no workload or benchmark evidence to justify those choices.
 
+| Integration option | Contract fit | Assessment |
+|---|---|---|
+| Separate experiment target | Reuses `RetrieverBackend.search()` for retrieval while keeping graph configuration and run identity explicit; graph storage remains separately owned | Best first benchmark seam; does not require TuringDB to masquerade as a vector store |
+| Graph retrieval adapter | Could implement `RetrieverBackend`, but that contract currently returns `SearchResult` and takes a query embedding plus dense/sparse/hybrid `RetrievalMethod`; graph traversal/query semantics and graph writes/index lifecycle are not represented | Potential adapter only after mapping graph operations and result semantics; contract fit is unproven |
+| Graph sidecar | Keeps current vector store as primary and composes graph expansion/results alongside it | Consider only if a demonstrated workflow needs relationship expansion; requires fusion, provenance and evaluation contract not present today |
+
+All options must keep `get_storage_backend()` responsible for experiment/run state. None authorizes adding a new supported backend or changing defaults in this discovery slice.
+
 ## Data workflow and golden record contract
 
 Once inputs arrive: inventory and license check → deterministic parse/normalize → stable document IDs and corpus hash → define held-out split → generate RAGAS candidates on development data only → freeze candidate artifact and manifest → human review with versioned rubric → publish accepted/rejected/unresolved records and final hash → compare vector and graph using the identical held-out corpus and queries.
@@ -45,7 +53,9 @@ Slice 60 owns implementing retrieval-quality metrics. Slice 69 should hand it me
 | Live `server/db/ports/vector_store.py`, `retriever_backend.py`, `store_factory.py` | Repository evidence | Existing adapter/retriever/run-state boundaries | Does not prove TuringDB compatibility |
 | `SLICE-56-MEETUP-DEMO-KIT.md` | Repository evidence | RAGAS code absent; golden master deferred pending supplied code path | Does not supply the missing workflow |
 | TuringDB GraphRAG repository and AskAlan, named in Slice 69 | Example | Candidate principles/patterns to inspect | Not benchmark or fit evidence for this app |
-| TuringDB study guide and linked walkthrough, named in Slice 69 | Required research input | Intended use cases and claims | Attachments not present in worktree; unverified |
+| TuringDB study guide, named in Slice 69 | Required research input | Intended concepts and constraints | Attachment not present in worktree; unverified |
+| [Use-case walkthrough](https://studio.youtube.com/video/9F8gl67DDGM/edit) | User-provided evidence | Intended pain points/workflows | Not inspected in this worktree; claims unverified |
+| [Supporting material](https://drive.google.com/file/d/1indo9Emnht_5kgB6ghgrNGa2KIxq29rv/view?usp=sharing) | User-provided evidence | Intended use cases/context | Not inspected in this worktree; claims unverified |
 | AIE7 heatmap example, named in Slice 69 | Example | Visualization inspiration | No evidence for relevance semantics here |
 
 ## Follow-up sequencing if inputs and thresholds support GO
