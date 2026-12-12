@@ -1,0 +1,99 @@
+{
+  "slice": 68,
+  "slice_name": "Redis per-run capacity guard",
+  "gate_status": "PASSED",
+  "verified_at": "2026-12-12",
+  "verifier": "execute-slice",
+  "branch": "codex/slice-68-closeout-pr",
+  "head": "421b1fd",
+  "pr": "https://github.com/neomatrix369/rag-params-finder/pull/290",
+  "note": "Slice 68 implementation was already on main; this closeout records focused and full-gate verification. PR #290 is open, mergeable, and all applicable CI checks pass.",
+  "before_checks": {
+    "status": "incomplete baseline; blockers resolved or explicitly tracked",
+    "findings": [
+      "Pre-commit markdownlint attempted to bootstrap a prerelease Node version that nodeenv could not parse; fixed by using the repository-managed Node runtime.",
+      "Ruff reported four UP038 findings in existing SQLite diagnostics and a test helper; corrected with syntax-only edits.",
+      "Fresh worktree initially lacked declared dev dependencies; uv sync --extra dev installed the locked tools.",
+      "Dependency audit found filelock advisories and four orjson advisories; filelock was upgraded and the no-fix orjson advisories received the owner-approved temporary exception in DECISIONS #321."
+    ]
+  },
+  "quality_gates": {
+    "command": "./scripts/ci/quality-gates.sh",
+    "exit_code": 0,
+    "backend": {
+      "tests": 1353,
+      "skipped": 7,
+      "coverage_pct": 77.8,
+      "statements_pct": 80.41,
+      "branches_pct": 66.61,
+      "lines_pct": 80.41,
+      "floors": "72/59/72",
+      "coverage_drift": "OK"
+    },
+    "slice_focused_tests": {
+      "command": "uv run pytest tests/server/db/redis/test_preflight.py tests/server/db/redis/test_redis_store.py tests/server/test_split_store_recovery.py -q",
+      "passed": 94,
+      "failed": 0
+    },
+    "python_dependency_audit": {
+      "command": "bash scripts/ci/pip-audit.sh",
+      "result": "No known vulnerabilities found; 19 documented advisories ignored.",
+      "filelock": "4.5.2 (>=4.3.0 floor)",
+      "temporary_orjson_exception": [
+        "PYSEC-2026-4403 / CVE-2026-111182",
+        "PYSEC-2026-4404 / CVE-2026-111186",
+        "PYSEC-2026-4405 / CVE-2026-111189",
+        "PYSEC-2026-4406 / CVE-2026-120506"
+      ],
+      "decision": "DECISIONS #321"
+    },
+    "frontend": {
+      "tests": "passed",
+      "statements_pct": 97.06,
+      "branches_pct": 93.26,
+      "functions_pct": 98.43,
+      "lines_pct": 98.26,
+      "lint": "passed",
+      "typecheck": "passed",
+      "build": "passed",
+      "npm_audit": "0 vulnerabilities",
+      "floors": "95/90/95/95"
+    },
+    "other": {
+      "repo_lint": "passed",
+      "ruff": "passed",
+      "ruff_format": "passed",
+      "mypy": "passed",
+      "bandit": "passed",
+      "xenon": "passed",
+      "vulture": "passed",
+      "commit_hook": "passed",
+      "pre_push_hook": "passed",
+      "lockfile_consistency": "uv lock --check passed"
+    }
+  },
+  "gwt_mapping": {
+    "submit_estimate_rejects_insufficient_headroom": "tests/server/db/redis/test_preflight.py::TestCheckCapacityShould::test_raises_when_planned_bytes_exceed_available",
+    "actual_chunk_count_and_diagnostics": "tests/server/db/redis/test_preflight.py::TestCheckCapacityForRunShould",
+    "rejects_before_redis_write": "tests/server/db/redis/test_redis_store.py::test_given_oversized_run_when_capacity_guarded_insert_runs_then_no_chunks_are_written",
+    "unlimited_redis_memory": "tests/server/db/redis/test_preflight.py::TestCheckCapacityForRunShould::test_given_unlimited_redis_when_run_capacity_checked_then_skip_check",
+    "sweep_follows_on_error_policy": "tests/server/test_split_store_recovery.py::TestSplitStoreCapacityGuardShould",
+    "sizing_evidence_and_assumptions": [
+      "docs/user-guide/redis-setup.md",
+      "docs/adr/ADR-007-redis.md"
+    ]
+  },
+  "review": {
+    "verdict": "APPROVED",
+    "reviewer": "fallback independent reviewer using nWave review format",
+    "note": "The nw-platform-architect-reviewer role could not start because its required Haiku model is unsupported in this session. The available fallback reviewer approved the final diff, including cross-scanner parity and the temporary SCA exception."
+  },
+  "deferred_items": [
+    {
+      "finding": "orjson 3.13.0 advisories have no fixed release listed as of 2026-12-12.",
+      "tracking": "TRAIL.md Deferred Work; DECISIONS #321",
+      "end_action": "When upstream publishes a fixed release, update uv.lock and remove all four suppressions from pip-audit, Trivy, and Meterian."
+    }
+  ],
+  "merge_release": "Not performed; human-owned."
+}

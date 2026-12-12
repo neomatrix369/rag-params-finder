@@ -3,7 +3,7 @@
 **Theme**: 05-storage | **Priority**: Must (correctness and data-integrity risk) | **Estimate**: ~4–6 h, to validate
 **Depends on**: Slice 53 (Redis adapter); soft: Slice 55 (SQLite run-state)
 **Soft dependency for**: Redis sweeps in 57A–57E
-**Status**: 🔀 ON BRANCH — implementation and focused tests complete; full repo gates pending | **Decision**: DECISIONS #293, #317
+**Status**: ✅ PASSED — verified on `codex/slice-68-closeout-pr`; PR #290 is open and mergeable. Full gates and focused capacity scenarios pass; temporary SCA exception is recorded in DECISIONS #321. | **Decision**: DECISIONS #293, #317, #321
 
 ## Context
 
@@ -59,12 +59,12 @@ available, and how Redis index/allocator overhead varies before choosing a durab
 
 ## Closing gates
 
-- [ ] Unit coverage for under-cap, over-cap, unlimited memory, and diagnostic details.
-- [ ] Pipeline scenario proves an oversized run fails before storage and later runs follow
+- [x] Unit coverage for under-cap, over-cap, unlimited memory, and diagnostic details.
+- [x] Pipeline scenario proves an oversized run fails before storage and later runs follow
       the configured error policy.
-- [ ] `./scripts/ci/quality-gates.sh` passes.
-- [ ] Sizing docs and ADR-007 match the evidence gathered in this slice.
-- [ ] Gate evidence is recorded before status changes to PASSED.
+- [x] `./scripts/ci/quality-gates.sh` passes.
+- [x] Sizing docs and ADR-007 match the evidence gathered in this slice.
+- [x] Gate evidence is recorded in [`slice-68.json`](../../gate-evidence/slice-68.json).
 
 ## Abstraction views
 
