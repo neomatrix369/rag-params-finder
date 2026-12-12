@@ -2,21 +2,22 @@
 
 **Theme**: 05-storage | **Priority**: Must (discovery gate) | **Estimate**: To size after data and access review
 **Depends on**: Existing storage and retrieval architecture; supplied TuringDB research and datasets
-**Status**: 📋 PLANNED — discovery spec, not implementation approval
+**Status**: 🔨 PARTIAL — discovery findings recorded; use the existing approved `input_data/` corpus and `configs/questions.example.json` for the feasibility run. No new zip, golden set, or quality thresholds are required for this slice. TuringDB/Modal trial evidence remains pending. Findings: [`SLICE-69-FEASIBILITY-OUTCOME.md`](SLICE-69-FEASIBILITY-OUTCOME.md). No production implementation approval.
 
 ## Goal
 
-Determine whether TuringDB and Modal fit the current `rag-params-finder` architecture and
-whether the supplied raw data can be transformed into a trustworthy golden dataset using
-the existing RAGAS work plus the previously manual review steps. Produce evidence and
-implementation-ready follow-up slices only after feasibility is demonstrated.
+Determine whether TuringDB and Modal can run a small experiment with the current
+`rag-params-finder` architecture and owner-approved inputs. Produce bounded operational
+evidence and implementation-ready follow-up slices only after feasibility is demonstrated.
 
 ## Context and known inputs
 
 - `rag-params-finder` currently evaluates retrieval configurations across vector stores and
   records experiment/run state separately from vector data.
-- Existing evaluation examples use Federal Loan raw data plus a RAGAS-generated golden
-  dataset. New public or de-identified raw data now needs a repeatable preparation path.
+- The existing Federal Loan corpus is under `input_data/` and its query bank is
+  `configs/questions.example.json`. The owner approved these as the initial feasibility
+  inputs; an additional zip is optional. The query bank supports running experiments but
+  its `focus` labels are not expected answers or judged relevance labels.
 - TuringDB has a small GraphRAG example for learning the principles and a larger AskAlan
   biomedical application as a production reference. These are reference implementations,
   not evidence that the same architecture or scale applies here.
@@ -27,13 +28,16 @@ implementation-ready follow-up slices only after feasibility is demonstrated.
 
 ## Entry gate and missing-input outcome
 
-The representative raw dataset and the notes or artifacts that describe the previous
-manual RAGAS-to-golden-set steps are required inputs for the end-to-end trial. Inventory
-them before implementation work begins, including source, license, format, size, and
-provenance. If either input is unavailable, complete the architecture and tool feasibility
-investigation that does not depend on it, then record **NEEDS-INPUT** with the exact missing
-artifact, owner, and next action. Do not claim the end-to-end data acceptance criterion is
-met and do not promote an implementation slice to ready.
+Use the owner-approved corpus already in `input_data/` and the existing query bank in
+`configs/questions.example.json` for this feasibility run. A new zip and a new gold set are
+not entry requirements. Record the corpus file list, source/provenance, license where
+available, and input hashes in the run manifest. Treat the existing query bank as query
+inputs only; do not infer answer correctness from its `focus` labels. RAGAS generation,
+manual adjudication, quality thresholds, and judged retrieval comparisons belong to the
+comparison/metrics slice (Slice 60), not this feasibility gate. The owner reports that a
+TuringDB study guide and RAGAS workflow exist; they are not required to start this
+operational trial and must not be represented as inspected unless their artifacts are
+available to the executor.
 
 ## Non-goals
 
@@ -48,12 +52,12 @@ met and do not promote an implementation slice to ready.
 
 1. Which current user workflow benefits from graph retrieval, and what query types require
    graph relationships that vector retrieval does not provide?
-2. What is the smallest representative raw-data sample, and what are its schema, licensing,
-   provenance, and quality constraints?
-3. What exact manual steps previously turned RAGAS output into the accepted golden set?
-   Which steps can be scripted, and which require an explicit reviewer decision?
-4. What should a golden record contain: source/document identifiers, evidence spans,
-   expected entities/relations, expected answer, labels, reviewer state, and provenance?
+2. Can the existing Federal Loan corpus and query bank run through a representative
+   experiment, and what source, license, provenance, and format details can be recorded?
+3. Can the same corpus and query bank be used to run both the current vector experiment
+   and the TuringDB principle test? Quality adjudication is outside this slice.
+4. Which run outputs and provenance must be retained so the comparison/metrics slice can
+   evaluate retrieval quality later?
 5. Where should Modal run preprocessing/evaluation, and how are artifacts, credentials,
    retries, logs, costs, and reproducibility handled? Distinguish offline data preparation
    and evaluation from production query-time retrieval. Verify network access between Modal
@@ -64,30 +68,14 @@ met and do not promote an implementation slice to ready.
 7. What metrics are needed for graph and vector retrieval, and how can heatmaps show hit
    locations without implying relevance that has not been judged?
 
-## Reproducibility and adjudication contract
+## Run input and reproducibility contract
 
-The feasibility trial must produce a manifest alongside every candidate and accepted
-dataset. Record source-file hashes and licenses; parser, normalizer, and RAGAS versions;
-model/provider identifiers; generation and evaluation prompts; configuration and random
-seeds where supported; and stable document, query, candidate, and golden-record IDs. Hash
-the normalized corpus, generated candidate artifacts, and final dataset so a rerun can
-identify whether inputs or outputs changed. Freeze the exact candidate artifact used for
-manual adjudication. Require deterministic normalized transforms and stable IDs. Do not
-assume model generation is bit-for-bit repeatable: preserve its output and record the
-provider, model, prompt, and configuration used to create it. Store secrets outside the
-manifest and artifacts.
-
-Before generating candidates, define a held-out evaluation split. Do not use its queries,
-expected answers, evidence labels, or source annotations to build the graph/vector indexes,
-select prompts, or create examples for generation. Use the same held-out queries and corpus
-for the graph and vector comparison.
-
-Manual adjudication must record the reviewer, timestamp, rubric version, decision
-(accept/reject/needs-review), reason, evidence span, and any edit from candidate to accepted
-record. Ambiguous cases and reviewer disagreements remain traceable; resolve disagreements
-through a documented second review or mark the record unresolved. Before the trial, the
-owner records the acceptance thresholds for dataset quality and retrieval comparison; this
-slice defines no numeric quality target on the owner's behalf.
+The feasibility trial must retain a manifest with source-file hashes, available license and
+provenance, parser/normalizer versions, stable document and query IDs, graph/index
+configuration, and run outputs. Record model/provider and prompt configuration if the run
+uses a model. Keep credentials outside the manifest and artifacts. The comparison/metrics
+slice owns held-out evaluation design, judged labels, quality metrics, and any thresholds;
+Slice 69 makes no quality claim from the query bank or similarity scores.
 
 ## Deliverables
 
@@ -97,10 +85,10 @@ slice defines no numeric quality target on the owner's behalf.
    flow. State whether graph retrieval would be a separate experiment target, a retrieval
    adapter, or a sidecar, and map that choice to the current `VectorStore` and retriever
    contracts.
-2. A data inventory and repeatable raw-data → normalized corpus → RAGAS candidates → manual
-   adjudication → versioned golden dataset workflow, including provenance and validation.
-3. A small, reproducible TuringDB GraphRAG principle test against a representative sample;
-   compare it with the current vector path for quality, latency, and operational effort.
+2. A data inventory and reproducible experiment-input manifest for the existing corpus and
+   query bank, including provenance and validation.
+3. A small, reproducible TuringDB GraphRAG principle test against the existing sample and
+   query bank, plus evidence that the current vector path can run on the same inputs.
 4. A Modal feasibility note separating offline preparation/evaluation from production
    retrieval and covering runtime, inputs/outputs, network access to TuringDB, secrets,
    artifact persistence, region and retention, reproducibility, cost measurement, retries,
@@ -118,23 +106,14 @@ slice defines no numeric quality target on the owner's behalf.
       contracts and compares the separate-target, adapter, and sidecar options.
 - [ ] All reference repos and supplied research appear in an evidence table labeled as
       evidence, hypothesis, or example; no reference feature is assumed to exist here.
-- [ ] A sample dataset can be processed end to end with recorded versions, provenance,
-      source and output hashes, deterministic normalization and stable IDs, preserved
-      generation artifacts, schema validation, and a manual-review checkpoint with a
-      versioned rubric and disagreement path. If required inputs are
-      unavailable, record NEEDS-INPUT with the missing artifacts, owners, and next actions;
-      do not mark this end-to-end criterion as passed.
-- [ ] The resulting golden set has a documented schema and reviewer status; rejected or
-      ambiguous judgments remain traceable.
-- [ ] The evaluation split is held out from index construction and candidate generation;
-      owner-approved quality thresholds are recorded before the trial.
+- [ ] The existing `input_data/` corpus and `configs/questions.example.json` run through the
+      current vector path and the TuringDB principle test with recorded input hashes,
+      configuration, and outputs. No golden set is generated or claimed by this slice.
+- [ ] The comparison/metrics slice owns held-out design, judged quality criteria, and
+      thresholds; Slice 69 records the runnable-input contract without setting those gates.
 - [ ] The Modal investigation distinguishes offline from production use and records
       connectivity, artifact persistence, processing region, retention/deletion, retries,
       and recovery evidence.
-- [ ] The comparison records its corpus and held-out query sample, quality measures,
-      latency, resource use, and limits so the evidence is reproducible and bounded.
-- [ ] TuringDB and current vector retrieval are compared on the same queries and corpus,
-      with limitations and resource use recorded.
 - [ ] Modal has a documented deployment/data boundary and a small trial or a specific
       blocking reason; no credentials or restricted data are placed in source control.
 - [ ] Metrics, heatmap semantics, and required instrumentation are written as follow-up
@@ -142,29 +121,37 @@ slice defines no numeric quality target on the owner's behalf.
 - [ ] Human owner accepts the GO / NO-GO / NEEDS-INPUT decision before implementation slices
       are treated as ready.
 
+### Closing Gates
+
+- [ ] `nw-solution-architect-reviewer` — integration boundary and contract fit.
+- [ ] `nw-documentarist-reviewer` — evidence labels, scope, and documentation consistency.
+- [ ] `nw-software-crafter-reviewer` — only if the feasibility trial adds code to the repo.
+- [ ] `nw-gate-evidence-validator` — gate evidence matches [`GATE_CONTRACT.md`](../../GATE_CONTRACT.md).
+- [ ] `/verify-slice` — COMPLETE before any transition to PASSED.
+
 ## Initial evidence and dependencies
 
 | Source | Initial classification | What it can support | Limits / follow-up |
 |--------|------------------------|---------------------|--------------------|
-| TuringDB study guide (local owner attachment) | Research evidence | Concepts and constraints in the supplied research | Verify claims against current docs and a representative trial |
+| TuringDB study guide (owner reports supplied) | Owner-reported research input | Intended concepts and constraints | Not located in this checkout or current chat attachments; use current [TuringDB docs](https://docs.turingdb.ai/) for verifiable API/setup claims |
 | [Use-case walkthrough](https://studio.youtube.com/video/9F8gl67DDGM/edit) and [supporting material](https://drive.google.com/file/d/1indo9Emnht_5kgB6ghgrNGa2KIxq29rv/view?usp=sharing) | User-provided evidence | Use cases and pain points | Extract and map claims to observed workflows |
 | [TuringDB GraphRAG example](https://github.com/turing-db/turingdb-graphrag) | Example | Small graph retrieval principles | Not evidence of scale or fit for this system |
 | [AskAlan](https://github.com/turing-db/askalan) | Example | Production-oriented biomedical GraphRAG patterns | Not a drop-in design or proof of our workload fit |
 | [AIE7 heatmap example](https://github.com/neomatrix369/aie7-cert-challenge) | Example | Vector-hit heatmap presentation cues | Define hit/relevance semantics and validate them |
-| New raw dataset and previous manual RAGAS workflow | Required owner input; pending | Representative preparation and golden-set trial | Record exact artifacts and provenance at entry gate |
+| Existing Federal Loan files in `input_data/` and `configs/questions.example.json` | Repository evidence; owner approved for this feasibility run | Same-input operational experiments | Query focus labels are not relevance judgments; record provenance and hashes |
+| RAGAS workflow and TuringDB study guide | Owner reports supplied/available | Optional background for later data-quality work | Not located in this worktree or current chat attachments; not an entry gate for the operational trial |
 
-Use only public or de-identified data, as confirmed by the owner. For the comparison,
-record the corpus and held-out query sample, metric definitions, latency and resource
-measurement method, and sample limitations; do not generalize from a small principle test.
+Use only the owner-approved existing corpus for this trial. Record source/provenance details
+where available. The later comparison must document its query sample, metric definitions,
+latency/resource method, and limits; do not generalize from this small principle test.
 
 ## Abstraction views
 
-**L1 — Context**: Evaluator → corpus/golden-set preparation → vector and candidate graph
-retrieval backends → metrics and visual analysis.
+**L1 — Context**: Evaluator → existing corpus and query bank → current vector experiment
+and candidate graph experiment → run artifacts; quality comparison remains with Slice 60.
 
-**L2 — Process**: raw files → inspect/normalize → generate candidate questions/labels with
-RAGAS → manual adjudication → versioned golden set → retrieval comparison → metric/heatmap
-evidence.
+**L2 — Process**: existing files and query bank → vector experiment + TuringDB principle
+test → preserve run manifests and outputs → hand off judged quality comparison to Slice 60.
 
 **Delta**: This slice produces a feasibility decision and data contract; it does not add a
 production backend or change existing experiment behavior.
