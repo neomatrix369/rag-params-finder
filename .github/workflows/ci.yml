@@ -89,8 +89,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
-      - name: Install dev dependencies (pre-commit hooks)
-        run: uv pip install --system -e ".[dev]"
+      - name: Install pre-commit (lint hooks are self-contained — no torch/NVIDIA needed)
+        run: uv pip install --system pre-commit
 
       - name: Shellcheck
         run: pre-commit run shellcheck --all-files
