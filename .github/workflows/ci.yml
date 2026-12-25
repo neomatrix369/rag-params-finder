@@ -22,7 +22,7 @@ on:
 jobs:
   changes:
     name: Detect changed paths
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     outputs:
       backend: ${{ steps.filter.outputs.backend || 'false' }}
       frontend: ${{ steps.filter.outputs.frontend || 'false' }}
@@ -62,7 +62,7 @@ jobs:
 
   repo-lint:
     name: Repo lint (shell, workflows, docs)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     needs: [changes]
     if: ${{ needs.changes.outputs.repo == 'true' }}
     steps:
@@ -93,7 +93,7 @@ jobs:
 
   backend:
     name: Backend (Python)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     needs: [changes]
     if: ${{ needs.changes.outputs.backend == 'true' }}
     timeout-minutes: 25
@@ -166,7 +166,7 @@ jobs:
 
   frontend:
     name: Frontend (Node.js)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     needs: [changes]
     if: ${{ needs.changes.outputs.frontend == 'true' }}
     timeout-minutes: 20
@@ -203,7 +203,7 @@ jobs:
 
   dependency-audit:
     name: Dependency audit (PR + deps changes)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     needs: [changes]
     if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.deps == 'true' }}
     timeout-minutes: 15
@@ -244,7 +244,7 @@ jobs:
 
   secrets:
     name: Secrets scan (diff-only)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     needs: [changes]
     timeout-minutes: 10
     steps:
