@@ -14,7 +14,7 @@ on:
 jobs:
   mutation-tests-python:
     name: Mutation testing — Python (mutmut)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 60
     continue-on-error: true
     steps:
@@ -42,7 +42,7 @@ jobs:
 
   mutation-tests-node:
     name: Mutation testing — Node (Stryker)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     # Safety net only — Must is narrowed mutate scope (Slice 44 Residual §4 / #163)
     timeout-minutes: 90
     defaults:

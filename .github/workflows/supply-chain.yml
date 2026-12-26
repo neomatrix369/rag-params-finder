@@ -15,7 +15,7 @@ on:
 jobs:
   sbom:
     name: SBOM + license compliance
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -44,7 +44,7 @@ jobs:
   # Exclusions: root `.meterian` (CVE/library waivers; Trivy parity — see that file + .trivyignore).
   meterian:
     name: Meterian SCA + license
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -78,7 +78,7 @@ jobs:
 
   container-scan:
     name: Container scan (Trivy image)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -101,7 +101,7 @@ jobs:
 
   chalk:
     name: Chalk (provenance + attestation)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     timeout-minutes: 30
     permissions:
       contents: read

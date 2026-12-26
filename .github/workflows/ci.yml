@@ -22,7 +22,7 @@ on:
 jobs:
   changes:
     name: Detect changed paths
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     outputs:
       backend: ${{ steps.filter.outputs.backend || 'false' }}
       frontend: ${{ steps.filter.outputs.frontend || 'false' }}
@@ -62,11 +62,21 @@ jobs:
 
   repo-lint:
     name: Repo lint (shell, workflows, docs)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     needs: [changes]
     if: ${{ needs.changes.outputs.repo == 'true' }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          swap-storage: true
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -79,8 +89,16 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
-      - name: Install dev dependencies (pre-commit hooks)
-        run: uv pip install --system -e ".[dev]"
+      # RUNNER COMPAT NOTE (2026-12-25):
+      # Celesto-micro runners have ~10 GB disk; full '.[dev]' (torch + NVIDIA ~6 GB) exhausted it.
+      # Fix: install only pre-commit — shellcheck/actionlint/markdownlint hooks are self-contained.
+      # On GitHub-hosted runners (ubuntu-latest) the full install would still work, but this lighter
+      # install is correct either way.
+      # MAINTENANCE: if a new pre-commit hook uses language: system and needs a .[dev] package,
+      # add it here explicitly (e.g. uv pip install --system pre-commit ruff mypy) rather than
+      # reverting to the full install. Keep the lint job disk-safe on celesto.
+      - name: Install pre-commit (lint hooks are self-contained — no torch/NVIDIA needed)
+        run: uv pip install --system pre-commit
 
       - name: Shellcheck
         run: pre-commit run shellcheck --all-files
@@ -93,7 +111,7 @@ jobs:
 
   backend:
     name: Backend (Python)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     needs: [changes]
     if: ${{ needs.changes.outputs.backend == 'true' }}
     timeout-minutes: 25
@@ -166,7 +184,7 @@ jobs:
 
   frontend:
     name: Frontend (Node.js)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     needs: [changes]
     if: ${{ needs.changes.outputs.frontend == 'true' }}
     timeout-minutes: 20
@@ -203,7 +221,7 @@ jobs:
 
   dependency-audit:
     name: Dependency audit (PR + deps changes)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     needs: [changes]
     if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.deps == 'true' }}
     timeout-minutes: 15
@@ -244,7 +262,7 @@ jobs:
 
   secrets:
     name: Secrets scan (diff-only)
-    runs-on: ubuntu-latest
+    runs-on: celesto-micro
     needs: [changes]
     timeout-minutes: 10
     steps:
