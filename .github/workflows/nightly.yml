@@ -138,7 +138,8 @@ jobs:
   # ── Deferred from PR CI: live vector-store integration (skipped ≠ green) ──
   vector-store-integration:
     name: Vector store integration (${{ matrix.store }})
-    runs-on: celesto-micro
+    # GHA `services:` blocks require GitHub-hosted runners.
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -256,7 +257,7 @@ jobs:
     name: Vector store integration summary (skipped ≠ green)
     needs: vector-store-integration
     if: always()
-    runs-on: celesto-micro
+    runs-on: ubuntu-latest
     steps:
       - name: Fail unless every matrix leg succeeded
         run: |
